@@ -32,6 +32,10 @@ provisioner:
     destroy: destroy.yml
     converge: converge.yml
     verify: verify.yml
+  inventory:
+    # The test variables (inventory/group_vars/), shared with the other scenarios.
+    links:
+      group_vars: inventory/group_vars/
 
 verifier:
   name: ansible

@@ -9,9 +9,10 @@
   hosts: all
   become: true
   tasks:
+    # The path is the test variable from the linked inventory (inventory/group_vars/).
     - name: Stat the marker file the role manages (real on-disk state)
       ansible.builtin.stat:
-        path: "/etc/{{ namespace }}.{{ role_name }}.applied"
+        path: "{{ '{{ ' ~ role_name ~ '_marker_path }}' }}"
       register: marker
 
     - name: Assert the role created the marker with the expected mode
@@ -24,7 +25,7 @@
 
     - name: Read the marker's content from the target
       ansible.builtin.slurp:
-        src: "/etc/{{ namespace }}.{{ role_name }}.applied"
+        src: "{{ '{{ ' ~ role_name ~ '_marker_path }}' }}"
       register: marker_blob
 
     - name: Assert the content is what the role wrote

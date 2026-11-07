@@ -52,6 +52,25 @@ dependency → destroy → syntax → create → converge → idempotence → ve
 
 `verify.yml` 里已附了这些模式的注释示例，取消注释改成你的即可。
 
+### 测试变量：所有场景链接同一份 inventory
+
+测试变量放在场景目录下的 `inventory/group_vars/<group>.yml`（docker 场景开着时在 `default/` 下，否则在 `vagrant/` 下），各场景的 `molecule.yml` 用 `provisioner.inventory.links` 指向它；vagrant 场景同时复用 `default` 的 `converge.yml` 和 `verify.yml`。变量只有一份，加场景（例如自己写的 arm64、lxc 场景）时照样 link 过去：
+
+```yaml
+provisioner:
+  playbooks:
+    converge: ../default/converge.yml
+    verify: ../default/verify.yml
+  inventory:
+    links:
+      group_vars: ../default/inventory/group_vars/
+      # host_vars: ../default/inventory/host_vars/   # 需要按主机设变量时
+```
+
+生成的示例把 marker 路径设成一个与 role 默认值不同的值，`verify.yml` 读同一个变量：converge 证明 role 确实用了这个变量，verify 不必再写一遍路径。
+
+注意：molecule 一旦看到 `links`，就**完全忽略** `molecule.yml` 里内联的 `inventory.group_vars` / `inventory.host_vars`（`molecule/provisioner/ansible.py` 的 `manage_inventory`），两者不能混用。连接参数不受影响：vagrant 驱动自己提供 `ansible_user` 等，不需要写在 inventory 里。
+
 ### 输入校验：meta/argument_specs.yml
 
 声明 role 参数（类型、是否必填、`choices`；**默认值放在 `defaults/main.yml`**，不在 spec 里重复——spec 的 `default` 只在变量未定义时才生效，而 `defaults/` 总会定义它，所以那是个永不触发的死默认）。应用 role 时 Ansible 会在跑 `tasks/main.yml` **之前**自动校验，把坏输入变成清晰的提前失败——molecule converge 日志里能看到 `Validating arguments against arg spec 'main'`。这是惯用的输入校验 / 负向测试入口（见下文 ③）。
@@ -88,13 +107,13 @@ scenario:
 
 ### ② 变量矩阵 / feature flag 组合：多 scenario
 
-每个 feature flag 组合建一个 scenario 目录，`converge` 设不同 vars：
+每个 feature flag 组合建一个 scenario 目录，共用的测试变量照样 link `default` 的 inventory（见上文「测试变量」），只把不同的那几个变量写在本场景的 `converge.yml` 的 play `vars:` 里（play vars 优先于 inventory 的 group_vars）：
 
 ```
 molecule/
   default/        # 已生成
-  minimal/        # converge 设 <role>_feature_x: false
-  full/           # converge 设 <role>_feature_x: true
+  minimal/        # converge 的 vars 设 <role>_feature_x: false
+  full/           # converge 的 vars 设 <role>_feature_x: true
 ```
 
 跑 `molecule test -s full`；CI 里用 `strategy.matrix` 遍历 scenario。
@@ -183,6 +202,7 @@ molecule 用**预装镜像 / 预装 box**（geerlingguy 镜像已带 python/syst
 | floor（最低 ansible-core） | ✅ 已生成 | CI 的 `*-floor` 作业 |
 | check mode | ✅ 已生成 | `make check` |
 | syntax 检查 | ✅ 已生成 | `test_sequence` |
+| 测试变量各场景共用 | ✅ 已生成 | `inventory/group_vars/` + `links` |
 | 升级/漂移（side_effect/prepare/cleanup） | 📖 本文 ① | 自行添加 |
 | 变量矩阵（多 scenario） | 📖 本文 ② | 自行添加 |
 | 负向测试（断言失败） | 📖 本文 ③ | 自行添加 |

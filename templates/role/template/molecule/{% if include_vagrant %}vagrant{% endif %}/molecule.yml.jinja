@@ -23,13 +23,24 @@ platforms:
 
 provisioner:
   name: ansible
+{% if include_docker %}
+  # The docker scenario's playbooks and test variables (the same linked inventory). The
+  # vagrant driver supplies ansible_user itself.
+  playbooks:
+    converge: ../default/converge.yml
+    verify: ../default/verify.yml
+  inventory:
+    links:
+      group_vars: ../default/inventory/group_vars/
+{% else %}
   playbooks:
     converge: converge.yml
     verify: verify.yml
   inventory:
-    host_vars:
-      {{ role_name }}-vm:
-        ansible_user: vagrant
+    # The test variables (inventory/group_vars/); the vagrant driver supplies ansible_user.
+    links:
+      group_vars: inventory/group_vars/
+{% endif %}
 
 verifier:
   name: ansible
