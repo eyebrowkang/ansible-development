@@ -114,6 +114,14 @@ uvx copier update --trust --defaults -d include_unit_tests=true
 
 开着 `include_plugins` 的 collection 以后要关掉它、但保留单测接线时，update 要同时带 `-d include_plugins=false -d include_unit_tests=true`：开着插件时 `include_unit_tests` 不被询问、也不记进答案文件，关掉后它第一次被询问，默认值随 `include_plugins` 已是 false，单用 `--defaults` 会把接线删掉。
 
+## 维护脚本（`scripts/`）
+
+collection 自带的维护脚本（生成 checksum 表、检查文档等）放在 `scripts/`，**不写 shebang、不加可执行权限**，由 Makefile 用 `uv run python scripts/<name>.py` 调用。
+
+原因是 `ansible-test sanity` 的 `shebang` 测试：collection 里带 shebang 的非模块文件只能写 `#!/usr/bin/env python`，写 `#!/usr/bin/env python3` 会报 `unexpected non-module shebang`；而 Debian 默认没有 `python` 命令，写成 `python` 又没法直接执行。不写 shebang 就两边都不碰。
+
+模板生成的 `galaxy.yml` 已经在 `build_ignore` 里列了 `scripts`，这些脚本不进 Galaxy artifact。
+
 ## 发布自动化（antsibull-changelog）
 
 两个开关——`collection_release`（GitHub→Galaxy）与 `collection_forgejo_release`（Forgejo），changelog 都用 **antsibull-changelog**（fragment 驱动，不是 commit 驱动）：
