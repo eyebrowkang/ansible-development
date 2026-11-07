@@ -1,0 +1,154 @@
+---
+# Debian arm64 VMs under emulation (qemu:///system with TCG: KVM can't run another
+# architecture). The platforms' cloud image, checked against its pinned SHA512, becomes a
+# libvirt base volume; each VM boots an overlay of it on libvirt's default network, and
+# cloud-init gives it the scenario's SSH key. The libvirt domains and disks are named
+# molecule-arm64-<instance>; the downloaded image (~/.cache/molecule-arm64) and the base
+# volume stay after destroy, a cache shared by every repository.
+#
+# Host needs: libvirt (the default network and storage pool), qemu-system-arm,
+# qemu-efi-aarch64 and virt-install.
+- name: Create
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    first: "{{ molecule_yml.platforms[0] }}"
+    cache: "{{ lookup('env', 'HOME') }}/.cache/molecule-arm64"
+    image: "{{ first.image_url | basename }}"
+    base: molecule-arm64-base-{{ image }}
+    key: "{{ molecule_ephemeral_directory }}/id_ed25519"
+    virsh: [virsh, --connect, qemu:///system]
+  tasks:
+    - name: Check the VMs share one image
+      ansible.builtin.assert:
+        that: molecule_yml.platforms | map(attribute='image_url') | unique | list | length == 1
+
+    - name: Create the image cache
+      ansible.builtin.file:
+        path: "{{ cache }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download the cloud image
+      ansible.builtin.get_url:
+        url: "{{ first.image_url }}"
+        dest: "{{ cache }}/{{ image }}"
+        checksum: sha512:{{ first.image_sha512 }}
+        mode: "0644"
+
+    - name: Look for the base volume
+      ansible.builtin.command:
+        argv: "{{ virsh + ['vol-info', '--pool', 'default', base] }}"
+      register: base_volume
+      changed_when: false
+      failed_when: false
+
+    - name: Upload the image as the base volume
+      ansible.builtin.shell: |
+        set -e
+        size=$(stat -c %s '{{ cache }}/{{ image }}')
+        virsh --connect qemu:///system vol-create-as default '{{ base }}' "$size" --format qcow2
+        virsh --connect qemu:///system vol-upload --pool default '{{ base }}' '{{ cache }}/{{ image }}'
+      changed_when: true
+      when: base_volume.rc != 0
+
+    - name: Create each VM's disk over the base volume
+      ansible.builtin.command:
+        argv: "{{ virsh + ['vol-create-as', 'default', 'molecule-arm64-' ~ item.name ~ '.qcow2', item.disk | default('10G'),
+                           '--format', 'qcow2', '--backing-vol', base, '--backing-vol-format', 'qcow2'] }}"
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    - name: Make the scenario's SSH key
+      ansible.builtin.command:
+        argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, "{{ key }}"]
+        creates: "{{ key }}"
+
+    - name: Write the cloud-init user data
+      ansible.builtin.copy:
+        content: |
+          #cloud-config
+          users:
+            - name: molecule
+              sudo: ALL=(ALL) NOPASSWD:ALL
+              shell: /bin/bash
+              ssh_authorized_keys: ["{{ lookup('file', key ~ '.pub') }}"]
+        dest: "{{ molecule_ephemeral_directory }}/user-data"
+        mode: "0600"
+
+    # virt-install is the system's Python program: not the venv's python3, which `uv run`
+    # puts first in PATH.
+    - name: Boot the VMs
+      environment:
+        PATH: /usr/local/bin:/usr/bin:/bin
+      ansible.builtin.command:
+        argv:
+          - virt-install
+          - --connect=qemu:///system
+          - --name=molecule-arm64-{{ item.name }}
+          - --arch=aarch64
+          - --machine=virt
+          - --virt-type=qemu
+          - --cpu=max
+          - --vcpus={{ item.cpus | default(2) }}
+          - --memory={{ item.memory | default(1536) }}
+          - --boot=uefi
+          - --disk=vol=default/molecule-arm64-{{ item.name }}.qcow2,bus=virtio
+          - --network=network=default
+          - --graphics=none
+          - --osinfo=debian13
+          - --import
+          - --noautoconsole
+          - --cloud-init=user-data={{ molecule_ephemeral_directory }}/user-data
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    - name: Wait for the VMs' addresses
+      ansible.builtin.command:
+        argv: "{{ virsh + ['domifaddr', 'molecule-arm64-' ~ item.name] }}"
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: addresses
+      changed_when: false
+      until: addresses.stdout is search('ipv4')
+      retries: 120
+      delay: 5
+
+    # In a double-quoted string the group reference is '\\1'; in the >- block below, '\1'.
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ item.stdout | regex_search('([0-9.]+)/[0-9]+', '\\1') | first }}"
+        port: 22
+        search_regex: OpenSSH
+        timeout: 900
+      loop: "{{ addresses.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Build the instance config
+      ansible.builtin.set_fact:
+        instance_conf: >-
+          {{ instance_conf | default([]) + [{
+               'instance': item.item.name,
+               'address': item.stdout | regex_search('([0-9.]+)/[0-9]+', '\1') | first,
+               'user': 'molecule',
+               'port': 22,
+               'identity_file': key,
+          }] }}
+      loop: "{{ addresses.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Dump instance config
+      ansible.builtin.copy:
+        content: |
+          # Molecule managed
+          {{ instance_conf | to_json | from_json | to_yaml }}
+        dest: "{{ molecule_instance_config }}"
+        mode: "0600"

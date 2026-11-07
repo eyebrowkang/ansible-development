@@ -1,0 +1,12 @@
+---
+# The scenario's own playbooks use ansible.builtin only (libvirt through virsh and
+# virt-install); these are what the role needs.
+collections:
+{% for dep_name, dep_version in collection_dependencies.items() %}
+  - name: {{ dep_name }}
+{% if dep_version %}
+    version: "{{ dep_version }}"
+{% endif %}
+{% else %}
+  []
+{% endfor %}

@@ -1,0 +1,13 @@
+---
+# The {% if include_docker %}docker{% else %}vagrant{% endif %} scenario's checks, on an arm64 host.
+- name: Verify the hosts
+  ansible.builtin.import_playbook: ../{% if include_docker %}default{% else %}vagrant{% endif %}/verify.yml
+
+- name: Verify the architecture
+  hosts: all
+  gather_facts: true
+  gather_subset: [min]
+  tasks:
+    - name: Check the host is arm64
+      ansible.builtin.assert:
+        that: ansible_facts['architecture'] == 'aarch64'

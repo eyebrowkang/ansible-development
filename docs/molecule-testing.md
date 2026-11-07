@@ -85,6 +85,17 @@ role 在 `meta/main.yml` 声明了 `min_ansible_version`。生成的 CI 里有�
 
 `make check` = `molecule converge -- --check`（`--` 后的参数透传给 ansible-playbook），干跑预览将发生的变更。**仅当 role 是 check-mode 安全的**（每个任务都支持 check mode）才有意义。**只在已 converge 的实例上用**：`--check` 也会传给场景自带的 `create.yml` 和 `prepare.yml`（molecule 只对内置 playbook 不传），实例还没创建或没 prepare 时，它们在 check mode 下什么都不做，molecule 却把 create / prepare 记成已完成，之后的 converge 失败，只能 `make destroy`。
 
+### arm64 场景（`include_arm64`，默认关）
+
+打开后生成 `arm64` 场景（role 在 `molecule/arm64/`，collection 在 `extensions/molecule/arm64/`）：用系统 libvirt 以 TCG 模拟一台 Debian 13 arm64 虚拟机（genericcloud 镜像，URL 和 SHA512 写在 `molecule.yml` 的 `platforms` 里），测 arm64 上才会不同的东西：软件包、发布包和二进制的架构。
+
+- **只在本地跑**：`make test-arm64`（失败后清理用 `make destroy-arm64`）。模拟很慢，不进 CI，适合发版前跑一次。
+- **主机需要**：libvirt（`default` 网络和存储池）、`qemu-system-arm`、`qemu-efi-aarch64`、`virt-install`。
+- **复用主场景**：平台名、`converge.yml` 和链接的测试变量都来自 docker 场景（关着时来自 vagrant 场景）；`verify.yml` 先导入主场景的 verify，再断言 `ansible_facts['architecture'] == 'aarch64'`。
+- **`create.yml` / `destroy.yml`**：下载镜像（按 SHA512 校验，缓存在 `~/.cache/molecule-arm64`）、上传成 libvirt 基础卷，为每个实例建 overlay 磁盘，cloud-init 注入场景的 SSH key，`virt-install --arch=aarch64 --virt-type=qemu` 启动，等到 IP 和 SSH 后写实例配置。destroy 只删虚拟机和 overlay，镜像和基础卷留作缓存，所有仓库共用。加实例就在 `platforms` 里加，镜像要相同。
+- 已经踩过的两个细节：`virt-install` 是系统 Python 程序，`uv run` 下要把 `PATH` 重置成 `/usr/local/bin:/usr/bin:/bin`；`>-` 块标量里 `regex_search` 的分组引用写 `'\1'`，双引号字符串里才写 `'\\1'`。
+- 换镜像：从 `https://cloud.debian.org/images/cloud/trixie/` 选一个构建，`image_url` 和 `image_sha512`（该构建的 `SHA512SUMS`）一起改。
+
 ## 二、需要你自己接的进阶模式
 
 下面这些偏场景化，默认生成会让 starter 变臃肿，所以脚手架不生成、只讲清楚怎么接。（小节编号沿用文首那张缺口表的固定 ID 以便对照；这里按 ID 升序排列。）
@@ -203,6 +214,7 @@ molecule 用**预装镜像 / 预装 box**（geerlingguy 镜像已带 python/syst
 | check mode | ✅ 已生成 | `make check` |
 | syntax 检查 | ✅ 已生成 | `test_sequence` |
 | 测试变量各场景共用 | ✅ 已生成 | `inventory/group_vars/` + `links` |
+| arm64（模拟虚拟机，本地） | ⚙️ 开关 `include_arm64` | `arm64` 场景、`make test-arm64` |
 | 升级/漂移（side_effect/prepare/cleanup） | 📖 本文 ① | 自行添加 |
 | 变量矩阵（多 scenario） | 📖 本文 ② | 自行添加 |
 | 负向测试（断言失败） | 📖 本文 ③ | 自行添加 |

@@ -1,0 +1,46 @@
+---
+# Remove the VMs and their disks. The base volume and the downloaded image stay, a cache.
+- name: Destroy
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    virsh: [virsh, --connect, qemu:///system]
+  tasks:
+    - name: Stop the VMs
+      ansible.builtin.command:
+        argv: "{{ virsh + ['destroy', 'molecule-arm64-' ~ item.name] }}"
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: stopped
+      changed_when: stopped.rc == 0
+      failed_when: false
+
+    - name: Remove the VMs
+      ansible.builtin.command:
+        argv: "{{ virsh + ['undefine', 'molecule-arm64-' ~ item.name, '--nvram'] }}"
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: removed
+      changed_when: removed.rc == 0
+      failed_when: false
+
+    - name: Remove their disks
+      ansible.builtin.command:
+        argv: "{{ virsh + ['vol-delete', '--pool', 'default', 'molecule-arm64-' ~ item.name ~ '.qcow2'] }}"
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: disk
+      changed_when: disk.rc == 0
+      failed_when: false
+
+    - name: Dump instance config
+      ansible.builtin.copy:
+        content: |
+          # Molecule managed
+          []
+        dest: "{{ molecule_instance_config }}"
+        mode: "0600"

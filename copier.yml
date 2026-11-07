@@ -42,6 +42,7 @@ _message_after_copy: |
     git add uv.lock && git commit -m "uv.lock"   # CI installs exactly it (uv sync --locked)
   {% if include_docker %}  make test          # docker scenario
   {% endif %}{% if include_vagrant %}  make test-vm       # vagrant scenario (needs libvirt + KVM)
+  {% endif %}{% if include_arm64 %}  make test-arm64    # arm64 scenario (emulated; slow, local only)
   {% endif %}
   {% else %}
   Collection generated. Next steps (run inside the new collection directory):
@@ -52,6 +53,7 @@ _message_after_copy: |
     make sanity        # ansible-test sanity
   {% if include_docker %}  make test          # molecule (example role, docker)
   {% endif %}{% if include_vagrant %}  make test-vm       # molecule (example role, vagrant; needs libvirt + KVM)
+  {% endif %}{% if include_arm64 %}  make test-arm64    # molecule (example role, emulated arm64; slow, local only)
   {% endif %}
   {% endif %}
   {% if ci_platform in ['forgejo', 'both'] and builder_tag == 'sha-REPLACE_ME' %}
@@ -164,6 +166,16 @@ include_vagrant:
   validator: >-
     {% if not include_docker and not include_vagrant %}At least one molecule scenario is required — enable include_docker and/or include_vagrant.
     {% endif %}
+
+# Local only (never in CI): emulated arm64 is slow, and needs libvirt + qemu-system-arm.
+include_arm64:
+  type: bool
+  help: >-
+    Add an arm64 molecule scenario? A Debian 13 arm64 VM emulated through libvirt (slow;
+    local only, `make test-arm64`, not in CI; needs qemu-system-arm, qemu-efi-aarch64 and
+    virt-install). It reuses the docker (else vagrant) scenario's converge, verify and
+    test variables.
+  default: false
 
 # =============================================== shared: dependency automation ===
 

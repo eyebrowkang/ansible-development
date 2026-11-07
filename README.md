@@ -59,7 +59,7 @@ make lint
 - **依赖更新**（`dependency_updates`，默认开）：生成一个平台无关的 `renovate.json`，由仓库外的 Renovate 读取——GitHub 用托管 Renovate App，Forgejo 用自托管的集中 renovate-bot（取代旧的 Dependabot）。
 - **发布**（可选）：role 在 GitHub 走 release-please（`release_automation`）、Forgejo 走 git-cliff（`forgejo_release`）；collection 走 antsibull-changelog（`collection_release` 发 Galaxy / `collection_forgejo_release` 建 Forgejo release）。
 
-> docker / vagrant 两轨均可选（`include_docker` / `include_vagrant`，至少开一个）。细节见 [docs/ci-overview.md](docs/ci-overview.md)。
+> docker / vagrant 两轨均可选（`include_docker` / `include_vagrant`，至少开一个）；另有只在本地跑的模拟 arm64 场景（`include_arm64`，默认关）。细节见 [docs/ci-overview.md](docs/ci-overview.md)。
 
 ## 发布（维护者）
 

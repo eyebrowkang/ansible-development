@@ -49,7 +49,14 @@ next update.
 | `molecule/create.yml`        | `role/template/molecule/{…default…}/create.yml`                          | `collection/template/extensions/molecule/{…default…}/create.yml`                         |
 | `molecule/destroy.yml`       | `role/template/molecule/{…default…}/destroy.yml`                         | `collection/template/extensions/molecule/{…default…}/destroy.yml`                        |
 
-(`{…default…}` = `{% if include_docker %}default{% endif %}`.)
+| `molecule/arm64/create.yml`  | `role/template/molecule/{…arm64…}/create.yml`                            | `collection/template/extensions/molecule/{…arm64…}/create.yml`                           |
+| `molecule/arm64/destroy.yml` | `role/template/molecule/{…arm64…}/destroy.yml`                           | `collection/template/extensions/molecule/{…arm64…}/destroy.yml`                          |
+
+(`{…default…}` = `{% if include_docker %}default{% endif %}`, `{…arm64…}` = `{% if include_arm64 %}arm64{% endif %}`.)
+
+Within one subtree, the vagrant scenario's docker-off copies of `converge.yml`,
+`verify.yml` and `inventory/group_vars` are relative symlinks to the `default`
+scenario's files the same way (rendered only when `include_docker` is off).
 
 ## Splitting later (when role and collection must diverge)
 

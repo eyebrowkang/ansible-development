@@ -1,0 +1,58 @@
+---
+# arm64 scenario: the collection's example role on a Debian 13 arm64 VM, emulated on an amd64 host
+# (create.yml: QEMU without KVM, so slow) — for what differs on arm64: packages, release
+# archives, binaries. Not in CI: run it locally with `make test-arm64`, e.g. before a
+# release. The host needs libvirt, qemu-system-arm, qemu-efi-aarch64 and virt-install.
+#
+# The VM carries the {% if include_docker %}docker{% else %}vagrant{% endif %} scenario's platform name and test variables (the same linked
+# inventory) and runs its converge; verify.yml adds an architecture check to its verify.
+# More VMs: add platforms with the same image_url/image_sha512 (create.yml checks it).
+dependency:
+  name: galaxy   # auto-installs collections.yml + requirements.yml (scenario-absolute paths)
+
+driver:
+  name: default
+  options:
+    managed: true
+
+platforms:
+  - name: {{ collection_name | replace('_', '-') }}-example-{{ 'debian13' if include_docker else 'vm' }}
+    # Debian's own build, pinned with its SHA512 from the build's SHA512SUMS
+    # (https://cloud.debian.org/images/cloud/trixie/); bump the two together.
+    image_url: https://cloud.debian.org/images/cloud/trixie/20261103-2651/debian-13-genericcloud-arm64-20261103-2651.qcow2
+    image_sha512: 5d3ecec46fd29605db4084388a1e2eb82fd19a80202898f962840ea73793261de721e505e3877c829ae86c37fdd2f6c205b0b3b1337a89d0d4b98d9081adc0c2
+    memory: 1536
+    cpus: 2
+    groups:
+      - example_servers
+
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_HOST_KEY_CHECKING: "false"
+    # Emulated: everything takes longer.
+    ANSIBLE_TIMEOUT: "60"
+  playbooks:
+    create: create.yml
+    destroy: destroy.yml
+    converge: ../{% if include_docker %}default{% else %}vagrant{% endif %}/converge.yml
+    verify: verify.yml
+  inventory:
+    # The {% if include_docker %}docker{% else %}vagrant{% endif %} scenario's test variables.
+    links:
+      group_vars: ../{% if include_docker %}default{% else %}vagrant{% endif %}/inventory/group_vars/
+
+verifier:
+  name: ansible
+
+scenario:
+  name: arm64
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

@@ -27,7 +27,7 @@ copier 会询问（collection 相关）：
 | `collection_release` | （仅 `ci_platform` 含 github 时问）GitHub→Galaxy 发布：本地 bump+changelog+commit 后 push 裸 SemVer tag（如 `0.2.0`，不带 `v`）→ workflow 校验并构建该不可变 tag、`ansible-galaxy collection publish` 到 Galaxy + 建 GitHub release。需 `GALAXY_API_KEY` secret |
 | `collection_forgejo_release` | （仅 `ci_platform` 含 forgejo 时问；纯 forgejo 默认开，`both` 默认关）Forgejo tag 驱动发布：本地 bump+changelog+commit 后 push 裸 SemVer tag → workflow 校验并构建该不可变 tag + 建 Forgejo release 附 tarball（不发 Galaxy） |
 
-外加共享问题：`namespace`、`author`、`license`、`min_ansible_version`、`ci_platform`、`include_docker`、`include_vagrant`、（forgejo 时）`forgejo_url`、`forgejo_runner_label`、`forgejo_molecule_trigger`、`builder_*`，含义见 [creating-a-role.md](creating-a-role.md)。
+外加共享问题：`namespace`、`author`、`license`、`min_ansible_version`、`ci_platform`、`include_docker`、`include_vagrant`、`include_arm64`、（forgejo 时）`forgejo_url`、`forgejo_runner_label`、`forgejo_molecule_trigger`、`builder_*`，含义见 [creating-a-role.md](creating-a-role.md)。
 
 - `galaxy.yml` 的 `repository`/`homepage`/`issues`：纯 forgejo 时指向 `<forgejo_url>/<namespace>/ansible-collection-<name>`，含 github 时指向 GitHub。
 - 示例 role 的变量用 `<collection>_<role>_` 前缀（如 `testcoll_example_marker_path`）：Ansible 变量是一个扁平的命名空间，裸的 `<role>_` 前缀（`example_`、`install_`）在 inventory 里看不出属于谁，也会和别的 collection 的同名 role 冲突。ansible-lint 的 `var-naming[no-role-prefix]` 要求裸 role 名前缀，所以 collection 的 `.ansible-lint` 跳过这条规则（role 的不跳过）。代价是整条规则一起关掉：collection 里 role 的变量写成什么样 lint 都不再报错，连完全不带前缀的也一样，`<collection>_<role>_` 只能靠自觉。collection 内的 role 名本身用短名（`install`、`config`），FQCN 已经带了 collection 名。
@@ -61,6 +61,7 @@ make test        # molecule（example role）
 | `roles/example/` | 一个占位 role；按需复制成更多 role |
 | `extensions/molecule/default/` | docker molecule 场景（`include_docker` 时；collection 的场景放这里，不是顶层 `molecule/`） |
 | `extensions/molecule/vagrant/` | vagrant+libvirt 场景（`include_vagrant` 时；与 standalone role 的 vagrant 场景对齐，靠短名解析 example role） |
+| `extensions/molecule/arm64/` | 模拟的 arm64 虚拟机场景（`include_arm64` 时，默认关；只在本地用 `make test-arm64` 跑） |
 | `.config/molecule/config.yml` | 所有场景共用的 molecule 配置：关掉 prerun，设置 `ANSIBLE_COLLECTIONS_PATH` 和 `ANSIBLE_ROLES_PATH`（见下文「两类测试」）。不进 Galaxy artifact（`build_ignore`） |
 | `CHANGELOG.md` | ansible-lint `galaxy[no-changelog]` 要求 |
 | `pyproject.toml` + `Makefile` | uv 工具链 + 本地 target |
@@ -77,6 +78,7 @@ make test        # molecule（example role）
   - **`ANSIBLE_COLLECTIONS_PATH`**：第一项是 `${MOLECULE_PROJECT_DIRECTORY}/../../..`，也就是 collection 所在的 `ansible_collections/<ns>/<name>` 的上一层（ansible-test 本来就要求这个布局），所以 FQCN（本 collection 的 role、模块、插件）直接解析到工作区；后面接 Ansible 默认的两个路径，`collections.yml` 装的依赖在那里。
   - 从旧模板升级上来的 collection，`~/.ansible/collections/ansible_collections/<ns>/<name>` 里可能还留着旧副本，删掉一次即可。
 - **`make test-vm`** = molecule 跑 vagrant 场景（`include_vagrant` 时；需 `uv sync --group vagrant` + libvirt/KVM）。同 standalone role 走 molecule-plugins#301 的 `ANSIBLE_LIBRARY`/`ANSIBLE_FILTER_PLUGINS` 变通，见 [molecule-301-workaround.md](molecule-301-workaround.md)。
+- **`make test-arm64`** = molecule 跑 arm64 场景（`include_arm64` 时）：一台模拟的 Debian 13 arm64 虚拟机，不进 CI，见 [molecule-testing.md](molecule-testing.md) 的「arm64 场景」。
 - **`make units`** = `ansible-test units --venv`（`include_unit_tests` 时生成，`include_plugins` 隐含它）。跑 `tests/unit/` 下的单测，无需 docker。新加的测试文件要先 `git add`：`ansible-test` 经 git 收集目标，未跟踪的测试会被静默跳过。CI 里 forgejo `lint.yml` / github `ci.yml` 都有对应 `units` job，脚手架自测的 `smoke-collection-plugins` 还会连 sanity 一起跑。
 
 ## CI

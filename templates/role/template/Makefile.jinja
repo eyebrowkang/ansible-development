@@ -1,5 +1,5 @@
 # Local dev targets (mirror CI). Requires uv: https://docs.astral.sh/uv/
-.PHONY: help install deps lint{% if include_docker %} test converge check destroy{% endif %}{% if include_vagrant %} test-vm destroy-vm{% endif %}{% if shell_templates %} shellcheck{% endif %}
+.PHONY: help install deps lint{% if include_docker %} test converge check destroy{% endif %}{% if include_vagrant %} test-vm destroy-vm{% endif %}{% if include_arm64 %} test-arm64 destroy-arm64{% endif %}{% if shell_templates %} shellcheck{% endif %}
 
 help:
 	@echo "install   - uv sync (dev toolchain)"
@@ -11,6 +11,8 @@ help:
 	@echo "destroy   - molecule destroy (docker)"
 {% endif %}{% if include_vagrant %}	@echo "test-vm    - molecule test (vagrant scenario; needs 'uv sync --group vagrant' + libvirt/KVM)"
 	@echo "destroy-vm - molecule destroy (vagrant scenario)"
+{% endif %}{% if include_arm64 %}	@echo "test-arm64    - molecule test (arm64 scenario: an emulated arm64 VM; slow, needs qemu-system-arm, qemu-efi-aarch64, virt-install)"
+	@echo "destroy-arm64 - molecule destroy (arm64)"
 {% endif %}{% if shell_templates %}	@echo "shellcheck - render shell templates and shellcheck them"
 {% endif %}
 
@@ -63,4 +65,13 @@ destroy-vm:
 	ANSIBLE_LIBRARY="$$(uv run python -c 'import os, molecule_plugins.vagrant as m; print(os.path.join(os.path.dirname(m.__file__), "modules"))')" \
 	ANSIBLE_FILTER_PLUGINS="$$(uv run python -c 'import os, molecule as m; print(os.path.join(os.path.dirname(m.__file__), "provisioner", "ansible", "plugins", "filter"))')" \
 	uv run molecule destroy -s vagrant
+{% endif %}
+{% if include_arm64 %}
+
+# The arm64 scenario: an emulated arm64 VM through system libvirt (slow; local only).
+test-arm64:
+	uv run molecule test -s arm64
+
+destroy-arm64:
+	uv run molecule destroy -s arm64
 {% endif %}
