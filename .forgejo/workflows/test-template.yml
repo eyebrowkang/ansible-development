@@ -95,8 +95,8 @@ jobs:
             data: -d include_vagrant=false -d needs_systemd=false -d min_ansible_version=2.19.0
             scenario: default
             shellcheck: false
-          - name: vagrant-only     # no docker scenario (vagrant-only); exercises include_docker=false
-            data: -d include_docker=false
+          - name: vagrant-only     # no docker scenario (vagrant-only); exercises include_docker=false + the by-hand molecule workflow with one scenario input
+            data: -d include_docker=false -d forgejo_molecule_trigger=dispatch
             scenario: vagrant
             shellcheck: false
           - name: adversarial      # quotes/colons in free-text — locks the | tojson escaping invariant
@@ -225,8 +225,8 @@ jobs:
           - name: vagrant-only
             data: -d ci_platform=both -d include_docker=false -d include_vagrant=true -d min_ansible_version=2.19.0
             scenario: vagrant
-          - name: forgejo
-            data: -d ci_platform=forgejo -d forgejo_url=https://git.example.org -d forgejo_runner_label=example-runner
+          - name: forgejo          # + the by-hand molecule workflow with both scenario inputs
+            data: -d ci_platform=forgejo -d forgejo_url=https://git.example.org -d forgejo_runner_label=example-runner -d forgejo_molecule_trigger=dispatch
             scenario: default
           - name: adversarial      # quotes/colons in free-text — locks the | tojson escaping invariant
             data: "-d ci_platform=both -d 'author=a:b \"c\"' -d 'collection_description=a \"b\": c'"

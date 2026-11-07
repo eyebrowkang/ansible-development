@@ -335,6 +335,18 @@ forgejo_runner_label:
     {% if not forgejo_runner_label or ' ' in forgejo_runner_label %}forgejo_runner_label must be one label, without spaces.
     {% endif %}
 
+forgejo_molecule_trigger:
+  type: str
+  help: >-
+    When the Forgejo molecule workflow runs: on every push to main (plus by hand), or only
+    by hand, with a checkbox per scenario (molecule runs long, and the self-hosted runner
+    has no isolation)
+  choices:
+    On push to main and by hand: "push"
+    Only by hand, scenarios chosen per run: "dispatch"
+  default: "push"
+  when: "{{ ci_platform in ['forgejo', 'both'] }}"
+
 builder_registry:
   type: str
   help: "Forgejo registry namespace for CI builder images, e.g. git.example.com/<owner>"

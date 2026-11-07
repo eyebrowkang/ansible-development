@@ -1,9 +1,29 @@
 ---
 name: molecule
+{% if forgejo_molecule_trigger == 'dispatch' %}
+# By hand only (forgejo_molecule_trigger): each run takes long on the self-hosted runners,
+# which have no isolation. Tick the scenarios to run.
+on:
+  workflow_dispatch:
+    inputs:
+{% if include_docker %}
+      docker:
+        description: Run the docker scenario
+        type: boolean
+        default: true
+{% endif %}
+{% if include_vagrant %}
+      vagrant:
+        description: Run the vagrant scenario (VMs)
+        type: boolean
+        default: {{ 'false' if include_docker else 'true' }}
+{% endif %}
+{% else %}
 on:
   push:
     branches: [main]
   workflow_dispatch:
+{% endif %}
 
 # Queue this repo's molecule runs instead of overlapping them: the instances have fixed
 # names on the shared host daemon (DooD), so a second run's create/destroy would clobber
@@ -19,6 +39,10 @@ defaults:
 jobs:
 {% if include_docker %}
   docker:
+{% if forgejo_molecule_trigger == 'dispatch' %}
+    # Boolean or string: Forgejo may pass a boolean input as a string.
+    if: inputs.docker == true || inputs.docker == 'true'
+{% endif %}
     # Container job; the runner's automounted docker.sock (DooD) lets molecule create
     # the example-role instance on the host daemon. The role is resolved by short name.
     runs-on: {{ forgejo_runner_label }}
@@ -40,6 +64,10 @@ jobs:
 {% endif %}
 {% if include_vagrant %}
   vagrant:
+{% if forgejo_molecule_trigger == 'dispatch' %}
+    # Boolean or string: Forgejo may pass a boolean input as a string.
+    if: inputs.vagrant == true || inputs.vagrant == 'true'
+{% endif %}
     # Containerized vagrant track for the example role — same setup as the standalone
     # role's vagrant job (privileged [self-hosted, kvm] runner, libvirtd under tini's
     # subreaper, make test-vm). See docs/ci-overview.md + docs/molecule-301-workaround.md.

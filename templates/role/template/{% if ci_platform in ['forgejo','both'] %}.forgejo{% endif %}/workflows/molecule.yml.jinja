@@ -1,9 +1,29 @@
 ---
 name: molecule
+{% if forgejo_molecule_trigger == 'dispatch' %}
+# By hand only (forgejo_molecule_trigger): each run takes long on the self-hosted runners,
+# which have no isolation. Tick the scenarios to run.
+on:
+  workflow_dispatch:
+    inputs:
+{% if include_docker %}
+      docker:
+        description: Run the docker scenario
+        type: boolean
+        default: true
+{% endif %}
+{% if include_vagrant %}
+      vagrant:
+        description: Run the vagrant scenario (VMs)
+        type: boolean
+        default: {{ 'false' if include_docker else 'true' }}
+{% endif %}
+{% else %}
 on:
   push:
     branches: [main]
   workflow_dispatch:
+{% endif %}
 
 # Queue this repo's molecule runs instead of overlapping them: the instances have fixed
 # names on the shared host daemon (DooD), so a second run's create/destroy would clobber
@@ -15,6 +35,10 @@ concurrency:
 jobs:
 {% if include_docker %}
   docker:
+{% if forgejo_molecule_trigger == 'dispatch' %}
+    # Boolean or string: Forgejo may pass a boolean input as a string.
+    if: inputs.docker == true || inputs.docker == 'true'
+{% endif %}
     # Container job; the Forgejo runner's automounted docker.sock (DooD) lets molecule
     # create the instance on the host daemon. systemd config lives in molecule.yml.
     runs-on: {{ forgejo_runner_label }}
@@ -33,6 +57,9 @@ jobs:
     # Floor test: run the docker scenario on the role's DECLARED minimum ansible-core
     # (meta/main.yml min_ansible_version), not just the builder image's toolchain. This
     # workflow already runs only on main/dispatch, so no extra gating. See docs/molecule-testing.md.
+{% if forgejo_molecule_trigger == 'dispatch' %}
+    # It runs when the docker scenario is ticked: a job whose `needs` was skipped is skipped.
+{% endif %}
     #
     # Run AFTER the docker job, not concurrently: on a shared Forgejo runner (DooD = one
     # docker daemon) both jobs create the same-named molecule instances, so concurrent runs
@@ -67,6 +94,10 @@ jobs:
 {% endif %}
 {% if include_vagrant %}
   vagrant:
+{% if forgejo_molecule_trigger == 'dispatch' %}
+    # Boolean or string: Forgejo may pass a boolean input as a string.
+    if: inputs.vagrant == true || inputs.vagrant == 'true'
+{% endif %}
     # Containerized vagrant track: the job runs in the ansible-builder-vagrant image with
     # --privileged so it can reach /dev/kvm and run libvirtd inside the container (this
     # runner runs every job in Docker; nothing is installed on the host). The image ships
