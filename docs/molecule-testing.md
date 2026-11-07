@@ -164,6 +164,15 @@ molecule 用**预装镜像 / 预装 box**（geerlingguy 镜像已带 python/syst
 - 用 `prepare.yml` 把实例**回退**到更接近裸机的状态（卸掉非必要包、清缓存）来逼近，但仍非真正裸机。
 - 真正的裸机引导（PXE、cloud-init、用 `raw` 模块装 python）要在镜像/VM 之外的层做，超出 molecule 范围；在 README 注明"假设目标已具备 X"即可。
 
+### ⑩ docker 场景测不出的东西：放到 vagrant 场景
+
+容器和真实主机有几处不同，docker 场景在这些地方会给出假阳性的通过：
+
+- **低端口权限**。Docker 默认把容器网络命名空间里的 `net.ipv4.ip_unprivileged_port_start` 设成 0，任何进程不需要 `CAP_NET_BIND_SERVICE` 都能监听 1024 以下的端口。模板的 `create.yml` 已经把它设回主机的 1024（平台可以在 `platforms` 里用 `sysctls:` 再加别的），所以「服务以非 root 身份监听 443，却忘了给 capability」这类错误在 docker 场景也会失败。用旧模板生成、还没 `copier update` 的仓库没有这一项。
+- **其他 capability 和内核行为**。systemd 镜像的容器以 `--privileged` 运行，内核模块、大多数 sysctl、`/proc/sys` 下的其他设置、TUN 设备和路由、重启都和真实主机不同。role 涉及这些时，在 vagrant 场景里测。
+
+判断标准：断言依赖的是内核或主机层面的行为，就放到 vagrant 场景的 verify 或 side_effect 里。
+
 ## 速查
 
 | 能力 | 状态 | 在哪 |
@@ -183,3 +192,5 @@ molecule 用**预装镜像 / 预装 box**（geerlingguy 镜像已带 python/syst
 | 多主机编排 | 📖 本文 ⑦ | 自行添加 |
 | 多 ansible 版本（全矩阵） | 📖 本文 ⑧ | 自行添加 |
 | 裸机 bootstrap | 📖 本文 ⑨（无完美解） | 文档注明 |
+| 低端口权限（`ip_unprivileged_port_start`） | ✅ 已生成 | docker 场景的 `create.yml` |
+| 内核、capability、重启 | 📖 本文 ⑩ | vagrant 场景 |
