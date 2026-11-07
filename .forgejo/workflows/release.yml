@@ -14,7 +14,7 @@ on:
 jobs:
   resolve-image:
     # Resolve the newest released builder image (latest `builder/v*` tag) — no hardcoded tag.
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     outputs:
       builder: ${{ steps.r.outputs.builder }}
     steps:
@@ -29,7 +29,7 @@ jobs:
 
   release:
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:

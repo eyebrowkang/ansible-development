@@ -44,7 +44,7 @@ jobs:
   resolve-image:
     # Resolve the newest released builder image (latest `builder/v*` tag) so every
     # container job below uses the current immutable version — no hardcoded BUILDER_TAG.
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     outputs:
       builder: ${{ steps.r.outputs.builder }}
       vagrant: ${{ steps.r.outputs.vagrant }}
@@ -72,7 +72,7 @@ jobs:
     # conditional path (CI dirs, vagrant scenario, tests/, systemd image, release
     # automation) at least once — NOT the full product. role_name has no default.
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     strategy:
@@ -146,7 +146,7 @@ jobs:
     # re-lint. Catches template changes that break the three-way merge or the recorded
     # _src_path. fetch-depth:0 so copier can resolve both the base ref and HEAD.
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -212,7 +212,7 @@ jobs:
     # (plus a 2.19.0 floor: .ansible-lint without supported_ansible_also); 'forgejo' lints a
     # pure-forgejo collection (galaxy.yml links on forgejo_url).
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     strategy:
@@ -288,7 +288,7 @@ jobs:
     # can resolve base + HEAD. 'enable-unit-tests' turns the units wiring on with the update,
     # as an existing collection with plugins of its own does.
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     strategy:
@@ -369,7 +369,7 @@ jobs:
     # The slower vagrant + collection smokes below stay main/dispatch-only.
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -443,7 +443,7 @@ jobs:
     # Gated to main/dispatch (sanity --venv is slow; molecule needs the DooD daemon).
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -494,7 +494,7 @@ jobs:
     # smoke-collection doesn't reach (validate-modules, ansible-doc). Gated to main/dispatch.
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -546,7 +546,7 @@ jobs:
     # within one run; `needs` does (same as the generated role's docker-floor).
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: [resolve-image, smoke-role]
-    runs-on: ubuntu-latest
+    runs-on: utlas-medium
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
