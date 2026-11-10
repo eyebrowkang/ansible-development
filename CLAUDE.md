@@ -109,6 +109,20 @@ The self-hosted Forgejo runner is `automount` + `privileged` = **zero isolation*
 
 **Docs headings**: punctuation only right before a space or at the end (`Not yet: a wider test matrix`), none between two characters (`.`, `/`, Chinese `，`/`：`) and no symbol between spaces (`&`): Forgejo and GitHub-style previews anchor such headings differently, so a link to one works in only one of them. Names keep their dots. (Hence the generated READMEs' `Development and testing`.) The scaffold's own docs don't link to anchors yet; when that's checked, check only anchors both agree on (eyebrowkang.caddy's `tests/unit/test_docs.py`).
 
+## Design principles for generated roles and collections
+
+Every role and collection generated here follows `docs/design-principles.md` (Chinese; the full text). Reference implementations: `collections/ansible_collections/eyebrowkang/{caddy,forgejo_runner,restic}`. Align with their ideas, not their specifics. In short — **clear logic, simple, firm boundaries**:
+
+- **Boundaries first, design doc first.** Ask whether something is the collection's business before how. Each collection has a `docs/design.md` (goal, principles, guarantees and limits, interface between roles, out of scope); it decides, and a change contradicting it changes the doc first, with the user's agreement. When a real test disproves a design assumption, stop and ask (with a recommendation) instead of patching around it.
+- **Several focused, complementary roles**, never one do-everything role; each usable alone, each with its own `state: absent` that removes only what it created and never data.
+- **Small interface, native formats.** Every variable must answer: is it the collection's business, does a native mechanism or explicit step cover it, is there a real user. Use the software's own config format/interface (no YAML DSLs, no per-backend fields); systemd settings via a native-syntax override. Fixed things (paths, users, unit names) are `vars/main.yml`, kept equal across roles by unit tests.
+- **Input decides everything**: exact required versions, no shipped default version, no implicit deletion.
+- **Check before changing**: all validation in preflight before any change; fail saying what and why, keeping the tool's own reason; bound long external retries. Prerequisites come from the host; roles check, never install them.
+- **Native mechanisms over wrappers** (no runner between systemd and the software), signed artifacts verified on the target, secrets never in output, least privilege, truthful check mode.
+- **Tests run with Docker only** (CI or local, no lab): pure logic in unit tests; molecule only for what needs real systemd/services, split into a CI set (changes often, fails silently) and a before-a-release set.
+- **Docs**: English authoritative + `*.zh-CN.md` with the same headings; what → role README, why/what not → `docs/design.md`, how → `docs/examples.md`; checkable rules become unit tests.
+- **Release**: prepared locally (ff-merge to main, bump `galaxy.yml`, `make changelog`, release commit, local tag); the user pushes main and tags. Other branches may be pushed.
+
 ## The git-init gotcha
 
 A freshly generated role **or collection** must be `git init`'d before molecule will work. The scaffold's `.gitignore` ignores all of `roles/*` and `collections/*`; molecule/ansible-compat collects files via git, so until the artifact is its *own* git repo it can't discover its scenarios and fails with `'molecule/<scenario>/molecule.yml' glob failed`. This is also a precondition for `copier update`. `copier.yml`'s `_message_after_copy` reminds the user of this after generation.

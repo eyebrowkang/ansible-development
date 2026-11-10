@@ -89,6 +89,7 @@ git tag builder/v1.0.0 && git push origin builder/v1.0.0
 
 ## 进一步阅读
 
+- [docs/design-principles.md](docs/design-principles.md)——生成的 role 和 collection 共同遵循的设计原则：逻辑清晰、简单，保持边界感
 - [docs/creating-a-role.md](docs/creating-a-role.md)——copier copy / update 流程、GitHub release-please 与 Forgejo tag 发布、tasks/ 拆分约定
 - [docs/creating-a-collection.md](docs/creating-a-collection.md)——生成 collection、sanity + molecule 测试
 - [docs/ci-overview.md](docs/ci-overview.md)——GitHub vs Forgejo、DooD、builder 镜像
