@@ -340,12 +340,22 @@ forgejo_url:
 
 forgejo_runner_label:
   type: str
-  help: "runs-on label of the Forgejo runner for the container jobs (lint, docker molecule, release); the vagrant job keeps [self-hosted, kvm]"
-  default: "ubuntu-latest"
+  help: "runs-on label of the Forgejo runner for the container jobs (lint, docker molecule, release); the vagrant job has its own labels (forgejo_vagrant_runner_labels)"
+  default: "ubuntu-24.04"
   when: "{{ ci_platform in ['forgejo', 'both'] }}"
   validator: >-
     {% if not forgejo_runner_label or ' ' in forgejo_runner_label %}forgejo_runner_label must be one label, without spaces.
     {% endif %}
+
+forgejo_vagrant_runner_labels:
+  type: yaml
+  help: "runs-on labels of the Forgejo vagrant job, as a YAML list: a privileged runner with /dev/kvm (Forgejo can't grant privilege from the job)"
+  default: "[ubuntu-24.04, privileged]"
+  when: "{{ ci_platform in ['forgejo', 'both'] and include_vagrant }}"
+  validator: >-
+    {% if forgejo_vagrant_runner_labels is string or forgejo_vagrant_runner_labels is not sequence or not forgejo_vagrant_runner_labels %}forgejo_vagrant_runner_labels must be a non-empty YAML list, e.g. [ubuntu-24.04, privileged].
+    {% else %}{% for l in forgejo_vagrant_runner_labels %}{% if l is not string or not l or ' ' in l or ',' in l %}forgejo_vagrant_runner_labels: each label must be one word, without spaces or commas.
+    {% endif %}{% endfor %}{% endif %}
 
 forgejo_molecule_trigger:
   type: str

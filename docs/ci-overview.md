@@ -5,7 +5,7 @@
 | | runner | docker 场景 | vagrant 场景 |
 |---|---|---|---|
 | **GitHub Actions**（开源） | 公共 `ubuntu-latest` | ✓ 用 setup-uv | ✗（无可靠 KVM） |
-| **Forgejo Actions**（自托管） | 你的 runner（`forgejo_runner_label`，默认 `ubuntu-latest`） | ✓ 用 builder 镜像 | ✓ 容器化 `[self-hosted, kvm]` |
+| **Forgejo Actions**（自托管） | 你的 runner（`forgejo_runner_label`，默认 `ubuntu-24.04`） | ✓ 用 builder 镜像 | ✓ 容器化（`forgejo_vagrant_runner_labels`，默认 `[ubuntu-24.04, privileged]`） |
 
 docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 Forgejo。
 
@@ -35,13 +35,13 @@ docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 F
 
 ## vagrant job：默认容器化
 
-生成的 vagrant job 默认 `runs-on: [self-hosted, kvm]` 且**带 `container:`**——跑在 `ansible-builder-vagrant` 镜像里（vagrant 轨需 **builder 镜像 >= v1.2.0**）。容器内跑 libvirt/KVM 所需的几样东西都已**烤进镜像**:
+生成的 vagrant job 默认 `runs-on: [ubuntu-24.04, privileged]`（copier 问题 `forgejo_vagrant_runner_labels`） 且**带 `container:`**——跑在 `ansible-builder-vagrant` 镜像里（vagrant 轨需 **builder 镜像 >= v1.2.0**）。容器内跑 libvirt/KVM 所需的几样东西都已**烤进镜像**:
 
 - `dnsmasq-base` + `iptables` —— libvirt 起 NAT 网络要用;
 - 放宽的 `/etc/libvirt/qemu.conf`（`cgroup_controllers=[]` / `namespaces=[]` / `security_driver=none` / `user`=`group`=`root`）—— 容器里做不了 per-VM cgroup / mount namespace / AppArmor 隔离;
 - `tini` —— job 起 molecule 前用 `setsid tini -s -- libvirtd` 跑 libvirtd,靠 tini 的 **subreaper** 模式回收 libvirt daemonize 出去的 qemu 僵尸(否则 `vagrant destroy` 会一直卡——qemu 退出后没人 reap)。
 
-⚠ **特权/设备只能来自 runner 配置,不能写在 job 里**:Forgejo 的 `container.options` 只认 `--volume`/`--tmpfs`/`--hostname`/`--memory`,**不认 `--privileged`/`--init`/`--device`**(之前 `--init` 没生效正是因此)。所以 `/dev/kvm` + 特权必须由那台 **privileged 的 `[self-hosted, kvm]` runner**(config 级)提供。契合「每个 job 都在 Docker 里、不污染宿主」的 runner 哲学。
+⚠ **特权/设备只能来自 runner 配置,不能写在 job 里**:Forgejo 的 `container.options` 只认 `--volume`/`--tmpfs`/`--hostname`/`--memory`,**不认 `--privileged`/`--init`/`--device`**(之前 `--init` 没生效正是因此)。所以 `/dev/kvm` + 特权必须由那台 **privileged 的 runner**（默认 label `[ubuntu-24.04, privileged]`）(config 级)提供。契合「每个 job 都在 Docker 里、不污染宿主」的 runner 哲学。
 
 ⚠ **Forgejo 会忽略 `permissions`**（[与 GitHub Actions 的差异](https://forgejo.org/docs/latest/user/actions/github-actions/#known-list-of-differences)）：自动 token 的权限由 Forgejo 决定，写了也不生效，反而让人误以为权限受了限制。所以 `.forgejo/` 下的 workflow 都不写 `permissions`；`.github/` 下的照常写。
 

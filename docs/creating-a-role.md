@@ -31,7 +31,8 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `forgejo_release` | （仅 `ci_platform` 含 forgejo 时问，纯 forgejo 默认开）生成 Forgejo tag 驱动发布：`.release-notes/v*.md` 写人工 Summary/Upgrade Notes，push `v*` tag → git-cliff 出 Changes + 建 Forgejo release + 回写 CHANGELOG |
 | `dependency_updates` | 是否生成 Renovate 依赖更新自动化（uv + Actions；默认开）。只生成平台无关的 `renovate.json`，由仓库外的 Renovate 读取（GitHub App / 自托管 Forgejo renovate-bot）。取代旧的 Dependabot |
 | `forgejo_url` | （仅 `ci_platform` 含 forgejo 时问）Forgejo 实例地址，如 `https://git.example.com`；`builder_registry` 的默认值由它的主机名推出 |
-| `forgejo_runner_label` | （同上）Forgejo 容器 job（lint、docker molecule、release）的 `runs-on` label，默认 `ubuntu-latest`；vagrant job 固定 `[self-hosted, kvm]` |
+| `forgejo_runner_label` | （同上）Forgejo 容器 job（lint、docker molecule、release）的 `runs-on` label，默认 `ubuntu-24.04` |
+| `forgejo_vagrant_runner_labels` | （`ci_platform` 含 forgejo 且开了 `include_vagrant` 时问）vagrant job 的 `runs-on` label 列表（YAML 列表），默认 `[ubuntu-24.04, privileged]`；那台 runner 要配置成 privileged 并能用 `/dev/kvm` |
 | `forgejo_molecule_trigger` | （同上）Forgejo 的 `molecule.yml` 何时运行：`push`（默认，推送 main 时和手动）或 `dispatch`（只手动，运行时勾选要跑的场景，每个场景一个布尔输入）。molecule 跑得久、自托管 runner 没有隔离时选 `dispatch`；已有仓库用 `uvx copier update --trust --defaults -d forgejo_molecule_trigger=dispatch` 切换 |
 | `builder_registry` | Forgejo builder 镜像所在 registry |
 | `builder_tag` | builder 镜像 tag —— 因 runner `force_pull:false`，应填 build-image.yml 产出的不可变 tag（如 `sha-ab12cd3`），别用 `latest`；默认是占位 `sha-REPLACE_ME`，记得替换 |
