@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    runs-on: utlas-medium
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       max-parallel: 1            # push images one at a time — less load on the registry
