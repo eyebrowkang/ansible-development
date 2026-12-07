@@ -25,7 +25,7 @@ jobs:
       # Push target = this instance's built-in container registry (host derived from the URL).
       - id: registry
         run: echo "host=${GITHUB_SERVER_URL#*://}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ${{ steps.registry.outputs.host }}
           username: ${{ github.actor }}
