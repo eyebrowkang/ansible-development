@@ -34,7 +34,7 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `forgejo_vagrant_runner_labels` | （`ci_platform` 含 forgejo 且开了 `include_vagrant` 时问）vagrant job 的 `runs-on` label 列表（YAML 列表），默认 `[ubuntu-24.04, privileged]`；那台 runner 要配置成 privileged 并能用 `/dev/kvm` |
 | `forgejo_molecule_trigger` | （同上）Forgejo 的 `molecule.yml` 何时运行：`push`（默认，推送 main 时和手动）或 `dispatch`（只手动，运行时勾选要跑的场景，每个场景一个布尔输入）。molecule 跑得久、自托管 runner 没有隔离时选 `dispatch`；已有仓库用 `uvx copier update --trust --defaults -d forgejo_molecule_trigger=dispatch` 切换 |
 | `builder_registry` | Forgejo builder 镜像所在 registry |
-| `builder_tag` | builder 镜像 tag —— 因 runner `force_pull:false`，应填 build-image.yml 产出的不可变 tag（如 `sha-ab12cd3`），别用 `latest`；默认是占位 `sha-REPLACE_ME`，记得替换 |
+| `builder_tag` | builder 镜像 tag —— 应填不可变 tag（`builder/v*` 发布的 `vX.Y.Z`，或 build-image.yml 产出的 `sha-ab12cd3`），别用 `latest`：它会变，runner 关着 `force_pull` 时还会过时；默认是占位 `sha-REPLACE_ME`，记得替换 |
 
 > **目录命名约定**：role 目录用 `<namespace>.<name>`（与 converge 里的 `role: namespace.role_name` 对应，molecule 把上级目录加入 `ANSIBLE_ROLES_PATH`）。
 

@@ -24,8 +24,8 @@ Forgejo registry rejects. Each push to `main` tags:
 
 - `latest` (moving)
 - `main` (the branch)
-- `sha-<short>` — **immutable**; pin this in your roles' `builder_tag`, since the runner uses
-  `force_pull: false` and a moving `:latest` would go stale. The Dockerfiles pin their base
+- `sha-<short>` — **immutable**; pin this in your roles' `builder_tag`: a moving `:latest`
+  changes under the same commit, and goes stale on a runner with `force_pull: false`. The Dockerfiles pin their base
   images by `@sha256` digest (+ a fixed `uv python` patch), so the same `sha-<short>` rebuilds
   reproducibly — the tag locks the recipe, the digests lock the product.
 

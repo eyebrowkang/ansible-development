@@ -24,14 +24,14 @@ docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 F
 
 `images/builder/` 把工具链预烤进镜像，推到 Forgejo registry，CI 容器 job 直接拉，免去每次现装。
 
-因为 runner 是 `force_pull: false`，**必须用不可变 tag**（`build-image.yml` 经 `type=sha` 产出的 `sha-<short>`），否则推了新 `:latest` 也不会被重新拉取。
+**必须用不可变 tag**（`build-image.yml` 经 `type=sha` 产出的 `sha-<short>`）：`:latest` 会变，同一个提交前后两次 CI 用的工具链可能不同；runner 关着 `force_pull` 时，推了新 `:latest` 还不会被重新拉取。
 
 - **推镜像**（`build-image.yml`）：registry 主机由 `GITHUB_SERVER_URL` 自动推导，无需配置；仅当实例的 actions token 不能写 package 时，才需配 `secrets.REGISTRY_TOKEN`（PAT，`package:write`）。
 - **拉镜像**（生成的 role CI）：job 容器镜像地址来自生成时回答的 `builder_registry` / `builder_tag`（已烤进 workflow 文件）；故 `builder_tag` 要 pin `sha-<short>`，别用 `latest`。
 
 > **不可变 = 锁产物**：Dockerfile 里 base 镜像（debian / docker-cli / uv）已按 `@sha256` digest 钉死、`uv python` 钉到具体 patch，所以同一 `sha-<short>` 重建产物可复现（tag 锁配方，digest 锁产物）。刷新 digest：`docker buildx imagetools inspect <image>`。
 >
-> 脚手架**自测 / 发布**（`test-template.yml`、`release.yml`）的镜像由各自的 `resolve-image` job 自动取最新 `builder/v*` tag —— 只有 registry 主机来自 `vars.BUILDER_REGISTRY`，发了新镜像无需手改变量（与 role pin 死版本不同，自测要跟最新工具链）。
+> 脚手架**自测 / 发布**（`test-template.yml`、`release.yml`）的镜像由各自的 `resolve-image` job 自动取最新 `builder/v*` tag —— 只有 registry 主机来自 `vars.BUILDER_REGISTRY`，发了新镜像无需手改变量（与 role pin 死版本不同，自测要跟最新工具链）。发新镜像前，先手动运行 `test-template`，输入 `builder_tag` 填 main 上 `build-image.yml` 产出的 `sha-<short>`，候选镜像跑通全部自测，再给那个提交打 `builder/v*`。
 
 ## vagrant job：默认容器化
 
