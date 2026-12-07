@@ -31,7 +31,7 @@ jobs:
           username: ${{ github.actor }}
           # If the instance's actions token lacks package:write, set a REGISTRY_TOKEN secret (PAT).
           password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@v6
         id: meta
         with:
           images: ${{ steps.registry.outputs.host }}/${{ github.repository_owner }}/${{ matrix.image }}
