@@ -21,7 +21,7 @@ jobs:
           - dockerfile: images/builder/Dockerfile.vagrant
             image: ansible-builder-vagrant
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Push target = this instance's built-in container registry (host derived from the URL).
       - id: registry
         run: echo "host=${GITHUB_SERVER_URL#*://}" >> "$GITHUB_OUTPUT"

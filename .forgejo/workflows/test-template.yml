@@ -49,7 +49,7 @@ jobs:
       builder: ${{ steps.r.outputs.builder }}
       vagrant: ${{ steps.r.outputs.vagrant }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: r
         run: |
           reg="${{ vars.BUILDER_REGISTRY }}"
@@ -100,7 +100,7 @@ jobs:
             scenario: default
             shellcheck: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (${{ matrix.name }})
@@ -142,7 +142,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install scaffold toolchain (copier)
@@ -233,7 +233,7 @@ jobs:
             data: -d ci_platform=both -d collection_forgejo_release=true
             scenario: default
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # The collection's .ansible-lint.jinja is the shared one plus its var-naming skip.
       - name: Collection .ansible-lint starts with the shared one
         if: matrix.name == 'defaults'
@@ -292,7 +292,7 @@ jobs:
           - name: enable-unit-tests
             update_data: -d include_unit_tests=true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install scaffold toolchain (copier)
@@ -365,7 +365,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (defaults)
@@ -401,7 +401,7 @@ jobs:
       # Forgejo container.options can't grant --privileged/--device; the runner itself must
       # be configured privileged with /dev/kvm for the vagrant track.
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Start libvirt daemons
         # libvirtd under tini's subreaper mode so daemonized qemu gets reaped (else destroy
         # hangs). tini + relaxed qemu.conf are baked into the vagrant image (>= v1.2.0).
@@ -439,7 +439,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate collection
@@ -490,7 +490,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate collection (with plugins)
@@ -542,7 +542,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (2.19.0 floor)

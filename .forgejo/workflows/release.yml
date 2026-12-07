@@ -18,7 +18,7 @@ jobs:
     outputs:
       builder: ${{ steps.r.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: r
         run: |
           reg="${{ vars.BUILDER_REGISTRY }}"
@@ -33,7 +33,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # git-cliff needs full history + tags
 
