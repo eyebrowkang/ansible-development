@@ -198,7 +198,7 @@ galaxy_collections:
     (e.g. {name: community.general, version: ">=11.0.0"}).
   default:
     - name: community.general
-      version: ">=11,<12"
+      version: ">=14,<15"
 
 needs_systemd:
   type: bool
@@ -248,7 +248,7 @@ collection_dependencies:
   when: "{{ kind == 'collection' }}"
   help: "Collection dependencies for galaxy.yml (a map of name: version_spec)"
   default:
-    community.general: ">=11,<12"
+    community.general: ">=14,<15"
 
 collection_tags:
   type: yaml
