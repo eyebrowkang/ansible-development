@@ -1,0 +1,113 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Generated roles and collections take their versions from the templates here, through copier update; they don't run Renovate themselves.",
+  "extends": ["local>renovate/renovate-config"],
+  "ignorePaths": [
+    "templates/*/template/.pre-commit-config.yaml",
+    "templates/*/template/.python-version"
+  ],
+  "semanticCommits": "enabled",
+  "schedule": ["before 6am on monday"],
+  "lockFileMaintenance": {
+    "enabled": true
+  },
+  "pre-commit": {
+    "enabled": true
+  },
+  "github-actions": {
+    "managerFilePatterns": ["/^templates/.+/workflows/[^/]+$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The dev toolchain in the templates' pyproject.toml.jinja, which pep621 can't read for the Jinja",
+      "managerFilePatterns": ["/^templates/[^/]+/template/pyproject\\.toml\\.jinja$/"],
+      "matchStrings": [
+        "\"(?<depName>[A-Za-z0-9][A-Za-z0-9._-]*)(?:\\[[^\\]]*\\])?(?<currentValue>[<>=!~][^\"]*)\""
+      ],
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
+    },
+    {
+      "customType": "regex",
+      "description": "The molecule scenarios' container images",
+      "managerFilePatterns": ["/^templates/.+/molecule\\.yml\\.jinja$/"],
+      "matchStrings": [
+        "image: (?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Galaxy collection ranges: the scenarios' collections.yml and the defaults in copier.yml",
+      "managerFilePatterns": ["/^copier\\.yml$/", "/^templates/.+/collections\\.yml\\.jinja$/"],
+      "matchStrings": [
+        "- name: (?<depName>[a-z0-9_]+\\.[a-z0-9_]+)\\s*\\n\\s+version: \"(?<currentValue>[^\"{]+)\"",
+        "\\n\\s+(?<depName>[a-z0-9_]+\\.[a-z0-9_]+): \"(?<currentValue>[^\"{]+)\""
+      ],
+      "datasourceTemplate": "galaxy-collection",
+      "versioningTemplate": "pep440"
+    },
+    {
+      "customType": "regex",
+      "description": "git-cliff, downloaded by the release workflows",
+      "managerFilePatterns": ["/^\\.forgejo/workflows/[^/]+$/", "/^templates/.+/workflows/[^/]+$/"],
+      "matchStrings": [
+        "ver=(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s+mkdir -p /tmp/gc\\s+curl -fsSL \"https://github\\.com/orhun/git-cliff/"
+      ],
+      "depNameTemplate": "orhun/git-cliff",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The Pythons uv installs into the builder images: the newest and the oldest ansible-core targets",
+      "managerFilePatterns": ["/^images/builder/Dockerfile[^/]*$/"],
+      "matchStrings": [
+        "uv python install (?<currentValue>\\d+\\.\\d+\\.\\d+)",
+        "uv python install \\S+ (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "python",
+      "datasourceTemplate": "python-version"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "The builder images: their own PRs, apart from the same dependency elsewhere (python is also .python-version)",
+      "matchFileNames": ["images/**"],
+      "additionalBranchPrefix": "images-",
+      "semanticCommitType": "build",
+      "semanticCommitScope": "images"
+    },
+    {
+      "description": "What generated repos get: their own PRs, apart from the same dependency in the scaffold's own files",
+      "matchFileNames": ["templates/**", "copier.yml"],
+      "additionalBranchPrefix": "templates-",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "templates"
+    },
+    {
+      "description": "Raising ansible-core moves the images' Pythons, .python-version and copier.yml's min_ansible_version check with it (CLAUDE.md); open the PR from the Dependency Dashboard when that's planned",
+      "matchDepNames": ["ansible-core"],
+      "matchUpdateTypes": ["major", "minor"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A new Python minor follows ansible-core's target range, image first (CLAUDE.md); open the PR from the Dependency Dashboard when that's planned",
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The images' Pythons are the two ends of ansible-core's target range and move with it by hand; Renovate brings patches only",
+      "matchFileNames": ["images/**"],
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
+  ]
+}
