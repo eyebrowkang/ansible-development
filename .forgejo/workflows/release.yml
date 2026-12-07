@@ -39,7 +39,7 @@ jobs:
 
       - name: Install git-cliff
         run: |
-          ver=2.13.1
+          ver=2.14.2
           mkdir -p /tmp/gc
           curl -fsSL "https://github.com/orhun/git-cliff/releases/download/v${ver}/git-cliff-${ver}-x86_64-unknown-linux-musl.tar.gz" \
             | tar -xz -C /tmp/gc --strip-components=1
