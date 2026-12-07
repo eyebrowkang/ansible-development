@@ -19,7 +19,7 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `role_name` | 小写，作为 Galaxy role_name |
 | `namespace` | Galaxy 命名空间 / 作者 |
 | `min_ansible_version` | 写入 meta/main.yml（默认 `2.21.0`；role 须 ≥ 2.17.0，且不高于开发工具链的 2.21.x） |
-| `galaxy_collections` | 依赖的 collection |
+| `galaxy_collections` | 依赖的 collection。默认的 community.general 14.x 要求 ansible-core ≥ 2.19，`min_ansible_version` 更低时换成旧的大版本（13.x 要求 2.18，12.x 要求 2.17） |
 | `license` | meta 里记录的 SPDX id |
 | `ci_platform` | github / forgejo / both |
 | `include_docker` | 是否生成 docker 场景（快；GitHub public runner 与 Forgejo 都能跑；默认开） |

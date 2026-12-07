@@ -20,7 +20,7 @@ copier 会询问（collection 相关）：
 |------|------|
 | `collection_name` | 小写，galaxy.yml 的 `name` |
 | `collection_description` | 一行描述 |
-| `collection_dependencies` | galaxy.yml 的 `dependencies`（`name: version` 映射） |
+| `collection_dependencies` | galaxy.yml 的 `dependencies`（`name: version` 映射）。默认的 community.general 14.x 要求 ansible-core ≥ 2.19，`min_ansible_version` 更低时换成旧的大版本（13.x 要求 2.18，12.x 要求 2.17） |
 | `collection_tags` | galaxy.yml tags——**必须含一个 Galaxy 命名 tag**（`tools`/`infrastructure`/`linux`…），否则 ansible-lint 的 `galaxy[tags]` 报错 |
 | `include_plugins` | 是否脚手架示例插件（一个 filter + 一个 module，共享 `module_utils`）+ 单测，并打开 `ansible-test units`（默认关；关时 collection 保持 roles-only）。开启时隐含 `include_unit_tests` |
 | `include_unit_tests` | （仅 `include_plugins` 关时问；默认关）只接 `ansible-test units`，不要示例插件：`units` Make target、CI 的 `units` job、空的 `tests/unit/`（`.gitkeep`）。给有自己插件的 collection |

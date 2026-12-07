@@ -194,8 +194,10 @@ galaxy_collections:
   when: "{{ kind == 'role' }}"
   help: >-
     Galaxy collections this role depends on. Each entry is either a bare name
-    (community.crypto) or a {name, version} map to pin a version constraint
-    (e.g. {name: community.general, version: ">=11.0.0"}).
+    (community.crypto) or a {name, version} map to pin a version constraint,
+    one tested major (e.g. {name: community.crypto, version: ">=3,<4"}).
+    The default community.general 14.x requires ansible-core >= 2.19: with a
+    lower min_ansible_version, pick an older major (13.x needs 2.18, 12.x 2.17).
   default:
     - name: community.general
       version: ">=14,<15"
@@ -246,7 +248,7 @@ collection_description:
 collection_dependencies:
   type: yaml
   when: "{{ kind == 'collection' }}"
-  help: "Collection dependencies for galaxy.yml (a map of name: version_spec)"
+  help: "Collection dependencies for galaxy.yml (a map of name: version_spec). The default community.general 14.x requires ansible-core >= 2.19: with a lower min_ansible_version, pick an older major (13.x needs 2.18, 12.x 2.17)."
   default:
     community.general: ">=14,<15"
 
