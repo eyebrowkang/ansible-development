@@ -5,7 +5,7 @@
 # See docs/ci-overview.md. Tag immutably — see .forgejo/workflows/build-image.yml.
 # Bases + uv are digest-pinned so a given sha-<short> rebuilds reproducibly (tag locks
 # the recipe; digests lock the product). Refresh: docker buildx imagetools inspect <img>.
-FROM debian:13-slim@sha256:4e401d95de7083948053197a9c3913343cd06b706bf15eb6a0c3ccd26f436a0e
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ENV DEBIAN_FRONTEND=noninteractive
 # dnsmasq-base + iptables: libvirt NAT networks need them, but they're only Recommends of
