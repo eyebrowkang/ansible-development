@@ -45,7 +45,6 @@ next update.
 | `.copier-answers.yml.jinja`  | `role/template/.copier-answers.yml.jinja`                               | `collection/template/.copier-answers.yml.jinja`                                          |
 | `.pre-commit-config.yaml`    | `role/template/.pre-commit-config.yaml`                                 | `collection/template/.pre-commit-config.yaml`                                            |
 | `.python-version`            | `role/template/.python-version`                                          | `collection/template/.python-version`                                                    |
-| `renovate.json`              | `role/template/{% if dependency_updates %}renovate.json{% endif %}`      | `collection/template/{% if dependency_updates %}renovate.json{% endif %}`                |
 | `molecule/create.yml`        | `role/template/molecule/{…default…}/create.yml`                          | `collection/template/extensions/molecule/{…default…}/create.yml`                         |
 | `molecule/destroy.yml`       | `role/template/molecule/{…default…}/destroy.yml`                         | `collection/template/extensions/molecule/{…default…}/destroy.yml`                        |
 
@@ -86,7 +85,7 @@ git rm "templates/_shared/.python-version"   # and remove its row from the table
 ```
 
 For a conditional-name file, recreate the real file under the **Jinja path name**
-(quote it), e.g. `cp templates/_shared/renovate.json "templates/collection/template/{% if dependency_updates %}renovate.json{% endif %}"`.
+(quote it), e.g. `cp templates/_shared/<file> "templates/collection/template/{% if <toggle> %}<file>{% endif %}"`.
 
 ## Adding a new shared file
 

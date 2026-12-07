@@ -65,7 +65,6 @@ make test        # molecule（example role）
 | `.config/molecule/config.yml` | 所有场景共用的 molecule 配置：关掉 prerun，设置 `ANSIBLE_COLLECTIONS_PATH` 和 `ANSIBLE_ROLES_PATH`（见下文「两类测试」）。不进 Galaxy artifact（`build_ignore`） |
 | `CHANGELOG.md` | ansible-lint `galaxy[no-changelog]` 要求 |
 | `pyproject.toml` + `Makefile` | uv 工具链 + 本地 target |
-| `renovate.json` | Renovate 依赖更新（`dependency_updates` 时，默认开；uv + Actions，与 role 同一套配置、平台无关——见 [creating-a-role.md](creating-a-role.md) 的「依赖更新自动化（Renovate）」一节） |
 | `plugins/`（`include_plugins` 时） | 示例 filter（`filter/to_upper.py`）+ module（`modules/example_fact.py`）+ 共享 `module_utils/greeting.py`。module 带 GPLv3 头（ansible 约定，`validate-modules` 强制，与 collection 自身 license 无关），author 写成 `name (@handle)` 以过 doc 校验 |
 | `tests/unit/`（`include_unit_tests` 时） | `ansible-test units` 跑的单测：`include_plugins` 时是 filter 与 module_utils 的示例单测，否则只有一个 `.gitkeep`（目录不存在时 `ansible-test units` 直接报错，空目录则跳过）。`tests/` 不进 Galaxy artifact（`build_ignore`），测试从发版 tag 的 clone 里跑 |
 
@@ -141,4 +140,4 @@ collection 自带的维护脚本（生成 checksum 表、检查文档等）放�
 
 ## 后续
 
-- collection 与 role 的脚手架现已基本对齐（molecule 双场景、Renovate、release 自动化、plugins）。
+- collection 与 role 的脚手架现已基本对齐（molecule 双场景、release 自动化、plugins）。

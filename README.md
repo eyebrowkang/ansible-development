@@ -56,7 +56,7 @@ make lint
 
 - `.github/workflows/ci.yml`——公共 runner 上跑 lint + docker 场景；
 - `.forgejo/workflows/{lint,molecule}.yml`——用 builder 镜像跑 lint + docker；vagrant 在 privileged runner（默认 `[ubuntu-24.04, privileged]`）上**容器化**（`ansible-builder-vagrant` + `--privileged`）跑。
-- **依赖更新**（`dependency_updates`，默认开）：生成一个平台无关的 `renovate.json`，由仓库外的 Renovate 读取——GitHub 用托管 Renovate App，Forgejo 用自托管的集中 renovate-bot（取代旧的 Dependabot）。
+- **依赖更新**：生成的仓库不跑 Renovate。工具链、Actions、镜像的版本都由模板决定，Renovate 只在脚手架里升级模板，各仓库通过 `copier update` 拿到（见 [docs/updating-from-template.md](docs/updating-from-template.md)）。
 - **发布**（可选）：role 在 GitHub 走 release-please（`release_automation`）、Forgejo 走 git-cliff（`forgejo_release`）；collection 走 antsibull-changelog（`collection_release` 发 Galaxy / `collection_forgejo_release` 建 Forgejo release）。
 
 > docker / vagrant 两轨均可选（`include_docker` / `include_vagrant`，至少开一个）；另有只在本地跑的模拟 arm64 场景（`include_arm64`，默认关）。细节见 [docs/ci-overview.md](docs/ci-overview.md)。

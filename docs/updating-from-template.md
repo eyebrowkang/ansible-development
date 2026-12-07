@@ -27,6 +27,7 @@ uvx copier update --trust --defaults
 ```bash
 git grep -nE '^(<<<<<<<|>>>>>>>) '   # 期望无输出：冲突默认以标记写进文件（--conflict inline），不生成 .rej
 git diff                      # review；确认 .copier-answers.yml 的 _commit 升到了新版本
+uv lock --upgrade             # 在模板给的版本范围内把 uv.lock 刷到最新
 uv sync && make lint          # collection 再加 make sanity；都要绿
 make test                     # docker molecule（可选，保险）
 
@@ -42,6 +43,12 @@ git push -u origin <branch>
 - 解决冲突的通用规则：交给模板维护的内容（新开关接进来的接线、模板改了写法的配置）取模板一侧；你自己的内容（改写过的示例、业务相关的文字）保留自己一侧。每个版本发布说明的 Upgrade Notes 会列出该版本容易冲突的文件。
 - 同版本（`_commit` 已是最新 tag）跑就是干净 **no-op**。
 - 某个改进若你之前已**手动对齐**过（手改正好和新模板一致），那次 update 的 diff 会很小甚至为空——正常。
+
+## 依赖版本
+
+生成的仓库不跑 Renovate：`pyproject.toml` 的版本范围、Actions、molecule 镜像、Galaxy collection 的版本范围都由模板决定，由脚手架里的 Renovate 升级，各仓库只通过 `copier update` 拿到。`uv.lock` 不由模板生成，所以每次 update 时用 `uv lock --upgrade` 刷新。
+
+不要在仓库里单独升级这些版本：下次 update 时，模板改成的值和你的不一样就会冲突。
 
 ## 注意点
 

@@ -29,7 +29,6 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `shell_templates` | role 是否渲染 shell 模板（`templates/**/*.sh.j2`）并需 shellcheck（生成 `tests/` + lint 步骤） |
 | `release_automation` | （仅 `ci_platform` 含 github 时问）生成 GitHub release 自动化：release-please + 语义化 PR 标题检查 + Galaxy 导入 |
 | `forgejo_release` | （仅 `ci_platform` 含 forgejo 时问，纯 forgejo 默认开）生成 Forgejo tag 驱动发布：`.release-notes/v*.md` 写人工 Summary/Upgrade Notes，push `v*` tag → git-cliff 出 Changes + 建 Forgejo release + 回写 CHANGELOG |
-| `dependency_updates` | 是否生成 Renovate 依赖更新自动化（uv + Actions；默认开）。只生成平台无关的 `renovate.json`，由仓库外的 Renovate 读取（GitHub App / 自托管 Forgejo renovate-bot）。取代旧的 Dependabot |
 | `forgejo_url` | （仅 `ci_platform` 含 forgejo 时问）Forgejo 实例地址，如 `https://git.example.com`；`builder_registry` 的默认值由它的主机名推出 |
 | `forgejo_runner_label` | （同上）Forgejo 容器 job（lint、docker molecule、release）的 `runs-on` label，默认 `ubuntu-24.04` |
 | `forgejo_vagrant_runner_labels` | （`ci_platform` 含 forgejo 且开了 `include_vagrant` 时问）vagrant job 的 `runs-on` label 列表（YAML 列表），默认 `[ubuntu-24.04, privileged]`；那台 runner 要配置成 privileged 并能用 `/dev/kvm` |
@@ -74,7 +73,7 @@ uvx copier update --trust --defaults    # 要求 role 是干净的 git 仓库
 
 需配置 secrets：`AUTOMATION_TOKEN`（细粒度 PAT，缺省回退 `GITHUB_TOKEN`）、`GALAXY_API_KEY`。
 
-> 依赖更新已从这个 bundle 拆出，改由 `dependency_updates`（Renovate）负责，见下。forgejo-only 的 role 不问 `release_automation`、也不生成这些文件。
+> forgejo-only 的 role 不问 `release_automation`、也不生成这些文件。
 
 ## 仓库治理（GitHub，一次性）
 
@@ -93,16 +92,14 @@ scripts/setup-repo.sh <owner>/ansible-role-x \
 
 > 仅 GitHub（`gh` + GitHub rulesets API）。`include_docker=false` 的 vagrant-only role 在 GitHub 上没有 molecule job，必需检查传 `"lint,pr-title"`。Forgejo 的分支保护是另一套 API，本脚本未覆盖。
 
-## 依赖更新自动化（Renovate）
+## 依赖更新
 
-`dependency_updates`（默认开）只生成一个 **`renovate.json`**——**平台无关**，github / forgejo / both 渲染完全一致，不再生成任何 workflow：
+生成的仓库不跑 Renovate，也不带 `renovate.json`。工具链的版本范围（`pyproject.toml`）、Actions、molecule 的镜像、Galaxy collection 的版本范围都由模板决定，升级只有一条路径：
 
-- `renovate.json`——`enabledManagers` 限定 `pep621`（uv：`pyproject.toml` + `uv.lock`）+ `github-actions`，每周一前出 PR，`lockFileMaintenance` 刷新 `uv.lock`，commit 前缀 `chore`（uv）/`ci`（Actions）。`github-actions` manager 的默认文件匹配同时覆盖 `.github/`、`.gitea/`、`.forgejo/` 下的 `workflows`/`actions`，所以 Forgejo 仓库里的 Actions 也照常被更新。
-- 真正“跑” Renovate 的是**仓库之外**的服务，读这个 `renovate.json`：
-  - **GitHub**：把托管的 [Renovate App](https://github.com/apps/renovate) 装到仓库。
-  - **Forgejo**：自托管一个集中的 renovate-bot（专用 bot 用户，按 repolist 定时扫描）——新仓库加进它的 repolist 即可，仓库本身无需任何配置或 secret。
+1. 脚手架自己接入 Renovate（根目录的 `renovate.json`），升级 PR 改的是模板，经过脚手架自测后发版。
+2. 各仓库 `copier update` 到新版本，同时 `uv lock --upgrade` 刷新 `uv.lock`（见 [updating-from-template.md](updating-from-template.md)）。
 
-> Renovate 的 uv 流程靠 `uv.lock` 存在来识别，记得 `uv sync` 后把 `uv.lock` 一并提交。依赖只有下界（如 `community.general: ">=11.0.0,<12.0.0"`）时上界限定在已测大版本，大版本升级由 Renovate 单独开 PR 评审。
+在生成的仓库里直接改这些版本，下次 `copier update` 可能冲突；要升级就改模板。仓库自己特有的依赖（比如测试用到的软件版本）不在此列，由仓库自己维护。
 
 ## Forgejo tag 驱动发布（自托管）
 

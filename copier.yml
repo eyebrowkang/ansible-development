@@ -84,13 +84,6 @@ _message_after_copy: |
     builds that immutable tag, publishes to Ansible Galaxy and cuts a GitHub release.
     Configure a GALAXY_API_KEY secret first.
   {% endif %}
-  {% if dependency_updates %}
-
-  Dependency updates (Renovate): renovate.json is generated; an external Renovate reads it —
-  {% if ci_platform in ['github', 'both'] %}    • GitHub: install the Renovate App (https://github.com/apps/renovate).
-  {% endif %}{% if ci_platform in ['forgejo', 'both'] %}    • Forgejo: ensure your self-hosted renovate-bot includes this repo.
-  {% endif %}
-  {% endif %}
 
 # ============================================================= what to generate ===
 
@@ -177,16 +170,6 @@ include_arm64:
     test variables.
   default: false
 
-# =============================================== shared: dependency automation ===
-
-dependency_updates:
-  type: bool
-  help: >-
-    Add Renovate dependency-update automation (uv + Actions)? Generates a renovate.json
-    read by an external Renovate (GitHub: the hosted Renovate App; Forgejo: your self-hosted
-    renovate-bot). Replaces the old Dependabot config.
-  default: true
-
 # =================================================================== role-only ===
 
 role_name:
@@ -232,7 +215,7 @@ shell_templates:
 release_automation:
   type: bool
   when: "{{ kind == 'role' and ci_platform in ['github', 'both'] }}"
-  help: "Add GitHub release automation (release-please + conventional PR-title check + Galaxy import)? Dependency updates are a separate question (dependency_updates)."
+  help: "Add GitHub release automation (release-please + conventional PR-title check + Galaxy import)?"
   default: "{{ kind == 'role' and ci_platform in ['github', 'both'] }}"
 
 forgejo_release:
