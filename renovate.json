@@ -30,6 +30,20 @@
     },
     {
       "customType": "regex",
+      "description": "The floor jobs' venv pins molecule and the docker SDK on the uv pip install line, outside pyproject.toml",
+      "managerFilePatterns": [
+        "/^\\.forgejo/workflows/test-template\\.yml$/",
+        "/^templates/.+/workflows/[^/]+$/"
+      ],
+      "matchStrings": [
+        "uv pip install -p \\.venv-floor [^\\n]*?\"(?<depName>molecule)(?<currentValue>[<>=!~][^\"]*)\"",
+        "uv pip install -p \\.venv-floor [^\\n]*?\"(?<depName>docker)(?<currentValue>[<>=!~][^\"]*)\""
+      ],
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
+    },
+    {
+      "customType": "regex",
       "description": "The molecule scenarios' container images",
       "managerFilePatterns": ["/^templates/.+/molecule\\.yml\\.jinja$/"],
       "matchStrings": [
@@ -86,6 +100,14 @@
     {
       "description": "What generated repos get: their own PRs, apart from the same dependency in the scaffold's own files",
       "matchFileNames": ["templates/**", "copier.yml"],
+      "additionalBranchPrefix": "templates-",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "templates"
+    },
+    {
+      "description": "The scaffold self-test's floor venv moves with the templates' toolchain, in the same PR",
+      "matchFileNames": [".forgejo/workflows/test-template.yml"],
+      "matchDepNames": ["molecule", "docker"],
       "additionalBranchPrefix": "templates-",
       "semanticCommitType": "chore",
       "semanticCommitScope": "templates"

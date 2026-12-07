@@ -4,10 +4,6 @@
 # Forgejo runner (privileged, /dev/kvm). Mirrors the standalone role's vagrant scenario,
 # but resolves the role by short name (converge uses `roles: [example]`) via the
 # ANSIBLE_ROLES_PATH from .config/molecule/config.yml, like the docker scenario.
-#
-# molecule-plugins#301: run this via `make test-vm`, which exports ANSIBLE_LIBRARY /
-# ANSIBLE_FILTER_PLUGINS so Ansible can find the vagrant module/filter. A bare
-# `molecule test -s vagrant` fails without those (see docs/molecule-301-workaround.md).
 dependency:
   name: galaxy   # auto-installs collections.yml + requirements.yml (scenario-absolute paths)
 

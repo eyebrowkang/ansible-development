@@ -395,7 +395,7 @@ jobs:
     # Real vagrant/libvirt VM on the default-answers role. Gated to main/dispatch.
     # Containerized exactly like the generated role's vagrant job: the vagrant builder
     # image with --privileged, libvirtd started by hand, then `make test-vm`. This is the
-    # self-test's coverage of the vagrant track (docs/molecule-301-workaround.md).
+    # self-test's coverage of the vagrant track (docs/molecule-plugins.md).
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
     runs-on: [ubuntu-24.04, privileged]

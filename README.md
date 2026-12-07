@@ -93,7 +93,7 @@ git tag builder/v1.0.0 && git push origin builder/v1.0.0
 - [docs/creating-a-role.md](docs/creating-a-role.md)——copier copy / update 流程、GitHub release-please 与 Forgejo tag 发布、tasks/ 拆分约定
 - [docs/creating-a-collection.md](docs/creating-a-collection.md)——生成 collection、sanity + molecule 测试
 - [docs/ci-overview.md](docs/ci-overview.md)——GitHub vs Forgejo、DooD、builder 镜像
-- [docs/molecule-301-workaround.md](docs/molecule-301-workaround.md)——vagrant 场景的 #301 绕坑
+- [docs/molecule-plugins.md](docs/molecule-plugins.md)——docker 场景为什么不用 molecule-plugins，vagrant 场景怎么用它
 
 ## Thanks
 

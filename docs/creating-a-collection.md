@@ -76,7 +76,7 @@ make test        # molecule（example role）
   - **`prerun: false`**：molecule 的 prerun 会在每条命令（连 `molecule syntax` 也算）前把被测 collection 装进 `~/.ansible/collections`。工作区一改，这份副本就过时了；ansible-lint 会警告 "Another version ... was found"，并且按 FQCN 解析到的是这份旧副本。关掉 prerun 后，`galaxy.yml` 的 `dependencies` 不再被自动安装，所以要同时写进各场景的 `collections.yml`，由 `dependency: galaxy` 这一步安装（模板生成的已经这样写了）。
   - **`ANSIBLE_COLLECTIONS_PATH`**：第一项是 `${MOLECULE_PROJECT_DIRECTORY}/../../..`，也就是 collection 所在的 `ansible_collections/<ns>/<name>` 的上一层（ansible-test 本来就要求这个布局），所以 FQCN（本 collection 的 role、模块、插件）直接解析到工作区；后面接 Ansible 默认的两个路径，`collections.yml` 装的依赖在那里。
   - 从旧模板升级上来的 collection，`~/.ansible/collections/ansible_collections/<ns>/<name>` 里可能还留着旧副本，删掉一次即可。
-- **`make test-vm`** = molecule 跑 vagrant 场景（`include_vagrant` 时；需 `uv sync --group vagrant` + libvirt/KVM）。同 standalone role 走 molecule-plugins#301 的 `ANSIBLE_LIBRARY`/`ANSIBLE_FILTER_PLUGINS` 变通，见 [molecule-301-workaround.md](molecule-301-workaround.md)。
+- **`make test-vm`** = molecule 跑 vagrant 场景（`include_vagrant` 时；需 `uv sync --group vagrant` + libvirt/KVM）。见 [molecule-plugins.md](molecule-plugins.md)。
 - **`make test-arm64`** = molecule 跑 arm64 场景（`include_arm64` 时）：一台模拟的 Debian 13 arm64 虚拟机，不进 CI，见 [molecule-testing.md](molecule-testing.md) 的「arm64 场景」。
 - **`make units`** = `ansible-test units --venv`（`include_unit_tests` 时生成，`include_plugins` 隐含它）。跑 `tests/unit/` 下的单测，无需 docker。新加的测试文件要先 `git add`：`ansible-test` 经 git 收集目标，未跟踪的测试会被静默跳过。CI 里 forgejo `lint.yml` / github `ci.yml` 都有对应 `units` job，脚手架自测的 `smoke-collection-plugins` 还会连 sanity 一起跑。
 

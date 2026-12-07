@@ -125,5 +125,5 @@ jobs:
         run: make test-vm
       - name: Destroy
         if: always()
-        run: make destroy-vm   # same #301 env workaround as test-vm
+        run: make destroy-vm
 {% endif %}

@@ -70,7 +70,7 @@ jobs:
 {% endif %}
     # Containerized vagrant track for the example role — same setup as the standalone
     # role's vagrant job (privileged runner, libvirtd under tini's
-    # subreaper, make test-vm). See docs/ci-overview.md + docs/molecule-301-workaround.md.
+    # subreaper, make test-vm). See docs/ci-overview.md.
     runs-on: [{{ forgejo_vagrant_runner_labels | join(', ') }}]
     timeout-minutes: 30   # a stuck VM teardown shouldn't burn the runner for hours
     container:
@@ -92,5 +92,5 @@ jobs:
         run: make test-vm
       - name: Destroy
         if: always()
-        run: make destroy-vm   # same #301 env workaround as test-vm
+        run: make destroy-vm
 {% endif %}
