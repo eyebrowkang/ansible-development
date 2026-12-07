@@ -49,7 +49,7 @@ jobs:
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
       - run: uv sync --locked
@@ -79,7 +79,7 @@ jobs:
       # be configured privileged with /dev/kvm (the vagrant image bakes tini + qemu.conf,
       # needs >= v1.2.0). See docs/ci-overview.md.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
       - name: Start libvirt daemons

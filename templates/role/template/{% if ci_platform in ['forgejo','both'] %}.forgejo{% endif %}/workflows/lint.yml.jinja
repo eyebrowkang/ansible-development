@@ -8,7 +8,7 @@ jobs:
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: uv sync --locked
       - run: uv run ansible-galaxy collection install -r molecule/{% if include_docker %}default{% else %}vagrant{% endif %}/collections.yml
       - run: uv run yamllint .

@@ -16,7 +16,7 @@ jobs:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
 {% raw %}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # git-cliff needs full history + tags
 

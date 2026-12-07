@@ -45,7 +45,7 @@ jobs:
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: uv sync --locked
       - name: Molecule (docker)
         run: uv run molecule test
@@ -69,7 +69,7 @@ jobs:
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the docker scenario on the declared ansible-core floor
         run: |
           min="$(grep min_ansible_version meta/main.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
@@ -110,7 +110,7 @@ jobs:
       # --privileged/--device. This job needs /dev/kvm + privilege, so the *runner* must be
       # configured privileged (the same privileged DooD runner). See docs/ci-overview.md.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start libvirt daemons
         # Run libvirtd under tini's subreaper mode so the qemu libvirt daemonizes gets reaped
         # — act's container PID 1 (`tail`) never reaps zombies, so otherwise `vagrant destroy`
