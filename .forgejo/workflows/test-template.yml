@@ -32,13 +32,17 @@ on:
       - .forgejo/workflows/test-template.yml
   workflow_dispatch:
 
-# Queue self-test runs instead of overlapping them. The smokes create fixed-name instances
+# One self-test run at a time, across branches. The smokes create fixed-name instances
 # (testrole-debian13, testcoll-example-debian13) on the shared host daemon, and a PR run and
 # a main run are on different branches, so the default same-branch cancel doesn't keep them
 # apart. Groups are per-repository.
+# A push to main cancels the runs still queued or running in the group: after a burst of
+# merges only the newest commit is tested. PR and dispatch runs queue without cancelling
+# (a push can still cancel one; re-run it). A cancelled run can leave an instance behind;
+# molecule test starts with destroy, so the next run removes it.
 concurrency:
   group: test-template
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   resolve-image:
