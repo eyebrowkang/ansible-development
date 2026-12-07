@@ -101,6 +101,8 @@ scripts/setup-repo.sh <owner>/ansible-role-x \
 
 在生成的仓库里直接改这些版本，下次 `copier update` 可能冲突；要升级就改模板。仓库自己特有的依赖（比如测试用到的软件版本）不在此列，由仓库自己维护。
 
+Galaxy collection 的版本范围写成 `>=11,<12`，上界限定在已测的大版本。Renovate 能把这种写法整体换成新的大版本（`>=12,<13`），`>=11.0.0,<12.0.0` 却会被它改成小版本范围；ansible-galaxy 对两种写法的匹配结果相同。
+
 ## Forgejo tag 驱动发布（自托管）
 
 `forgejo_release`（仅 `ci_platform` 含 forgejo 时询问；纯 forgejo 默认开，`both` 默认关以免与 release-please 重复）生成自托管 role 的经典 tag 流（不发 Galaxy）：
