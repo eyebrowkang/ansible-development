@@ -1,19 +1,11 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Ansible development scaffold (`package = false`). Use **uv** throughout. The old conda scaffold is archived at `archive/conda-scaffold-v0`.
 
-## What this repo is
-
-A **meta-repo / scaffold** for developing Ansible **roles and collections** — not a role/collection or distributable package itself (`pyproject.toml` has `package = false`, no dependencies). It holds:
-
-- `templates/role/` — a **copier** template for a self-contained Ansible role (`kind=role`)
-- `templates/collection/` — copier template for a roles-only Ansible collection (`kind=collection`)
-- `images/builder/` — CI builder images (pre-baked toolchain pushed to a Forgejo registry)
-- `docs/` — workflow docs (in Chinese; so is `README.md`)
-
-`copier.yml`'s `kind` question drives `_subdirectory: templates/{{ kind }}/template`, so one entry point generates either. The dependency contract lives in each **generated artifact**, not here: each gets its own `pyproject.toml` + `uv.lock`. `roles/` and `collections/` are thin workspace dirs whose contents are gitignored — each artifact you generate there becomes its own independent git repo.
-
-Tooling is **uv** throughout (it replaced an older conda scaffold, archived at git tag `archive/conda-scaffold-v0`).
+- `copier.yml` selects `templates/{{ kind }}/template` for a standalone role (default) or a roles-only collection.
+- Each generated project owns its Git repo, `pyproject.toml` and `uv.lock`.
+- `images/builder/` supplies CI toolchains for the Forgejo registry.
+- `README.md` and `docs/` are in Chinese.
 
 ## Commands
 
@@ -105,9 +97,16 @@ The self-hosted Forgejo runner is `automount` + `privileged` = **zero isolation*
 
 **Collection release automation** — two collection-only toggles mirroring the role's split, but the changelog is **antsibull-changelog** (fragment-based: `changelogs/fragments/*.yml`, validated by the `changelog` sanity test), not git-cliff/release-please — so the GitHub track is *tag-driven*, not release-please. `collection_release` (GitHub-gated, default on github/both) and `collection_forgejo_release` (Forgejo-gated; default on pure-forgejo, off for `both` to avoid double-release). Unlike the role tracks, collection release tags are **bare SemVer** (`0.3.0`, no `v` — the collection-ecosystem convention, and `ansible-galaxy` treats a `type: git` requirement's `version:` as a git ref, so the tag must equal the collection version for git installs to resolve). The release commit is prepared **before tagging**: bump `galaxy.yml`, `make changelog` (`antsibull-changelog release` folds fragments → `changelogs/changelog.yaml` + regenerates `CHANGELOG.md`, configured `output: md`), commit, tag that commit. The workflow (trigger `[0-9]*`) checks out **the tag itself** and verifies it (plain SemVer + galaxy.yml version == tag + HEAD exactly at the tag; immutable — no commit-back, never writes a branch or moves a tag), `ansible-galaxy collection build`, then — GitHub: `ansible-galaxy collection publish` to Galaxy (needs `GALAXY_API_KEY`) + a `gh` release; Forgejo: a release via the Forgejo API with the tarball attached (auto `GITHUB_TOKEN`), body from that version's changelog `release_summary`. GitHub `release.yml` is static; the Forgejo one is `.jinja` with `{% raw %}` around the steps (templated `image:`). `antsibull-changelog` joins the collection dev deps when either toggle is on; `make changelog` wraps it; the seed `CHANGELOG.md` keeps ansible-lint happy pre-first-release. The changelog infra is gated on `collection_release or collection_forgejo_release` (a `when`-skipped toggle still computes its default, so the `or` is safe).
 
-**Scaffold self-test** (`.forgejo/workflows/test-template.yml`): the scaffold's own CI generates a role + a collection across the answer matrix and lints them (`lint-role` + `lint-collection`, both matrices covering every conditional path — docker/vagrant/adversarial/plugins/release variants — on push/PR), exercises `copier update` (`update-role` + `update-collection`: generate at the PR base → update to HEAD → assert no `.rej` and no inline conflict markers (copier's default `--conflict inline` writes `<<<<<<<` into files, never a `.rej`) → re-lint, on push/PR), plus gated smokes on main/dispatch: `smoke-role` (docker molecule), `smoke-role-vagrant` (containerized vagrant), `smoke-collection` (sanity — incl. the changelog test, since a default forgejo collection now ships `changelogs/` — + molecule), `smoke-collection-plugins` (sanity + units on a plugins collection), `smoke-role-floor` (R6: builds a venv pinned to the role's declared `min_ansible_version` and runs the full molecule sequence — proving the floor actually works, not just that it's declared; the floor venv must be on `PATH` since molecule shells out to `ansible-config`). The builder image is resolved by a `resolve-image` job from the latest `builder/v*` tag (`git ls-remote ... | sort -V | tail -1`); only the host comes from `vars.BUILDER_REGISTRY`, so releasing a new image needs no variable bump. This is the regression net for template edits — extend it when you add template features.
+**Scaffold self-test** — Extend `.forgejo/workflows/test-template.yml` for new template features.
 
-**Releases** — two independent tag tracks. The scaffold's own version: add `.release-notes/vX.Y.Z.md`, then `release.yml` on a `v*` SemVer tag combines manual `Summary`/`Upgrade Notes` with git-cliff `Changes` and builds a Forgejo release + `CHANGELOG.md`; these `v*` tags are what `copier update` targets as versions (non-`v` tags like `archive/*` are ignored — `cliff.toml`'s `tag_pattern` is anchored `^v[0-9]`). The builder image: `release-image.yml` on a `builder/v*` tag → image `vX.Y.Z` (immutable) + `sha-<short>`, on its own cadence; before tagging, dispatch `test-template` with `builder_tag` = the candidate `sha-<short>` that `build-image.yml` pushed from main; `build-image.yml` still emits moving `latest`/`sha` on main pushes for dev. **Convention: never put two version tags on one commit** — a `builder/v*` and a `v*` sharing a commit confuses `git describe`, so copier records the wrong one as a role's `_commit` (this is how probe once recorded `builder/v1.0.0`). Land image changes and scaffold changes as separate commits, and publish a scaffold `v*` that depends on new image features only *after* the matching `builder/v*` (e.g. `v0.2.0`'s vagrant track needs `builder/v1.2.0`).
+- On push/PR, `lint-role` and `lint-collection` cover all conditional paths (docker, vagrant, adversarial, plugins, releases). Both update jobs generate at the PR base, update to HEAD, check for both `.rej` and inline conflict markers (Copier defaults to inline `<<<<<<<`), then re-lint.
+- On main/dispatch, smoke tests cover role Docker and containerized Vagrant, collection sanity (including changelog) and Molecule, and plugin sanity and units. `smoke-role-floor` runs full Molecule at `min_ansible_version`. Keep the pinned venv on `PATH` for `ansible-config`.
+- `resolve-image` takes only the host from `vars.BUILDER_REGISTRY` and finds the latest `builder/v*` via `git ls-remote ... | sort -V | tail -1`.
+
+**Releases** — Land image and scaffold changes separately. Never put two version tags on one commit. Ambiguous `git describe` output can give Copier the wrong `_commit`. Release required builder features before the scaffold that uses them.
+
+- Builder — On main, `build-image.yml` pushes `latest` and `sha-<short>`. Before tagging, dispatch `test-template` with that candidate as `builder_tag`. A `builder/v*` tag triggers `release-image.yml` to publish immutable `vX.Y.Z` and `sha-<short>`.
+- Scaffold — Add `.release-notes/vX.Y.Z.md` and tag `vX.Y.Z` for `copier update`. `release.yml` combines manual Summary and Upgrade Notes with git-cliff Changes for Forgejo and `CHANGELOG.md`. Keep `cliff.toml`'s tag pattern anchored to `^v[0-9]`.
 
 **Generated CI installs with `uv sync --locked`**: the generated repo's committed `uv.lock` is what CI tests (a stale lock fails instead of being re-resolved silently), so `uv.lock` must be committed after the first `uv sync` (`_message_after_copy` says so). The `Makefile`'s `install` stays plain `uv sync`.
 
@@ -129,4 +128,4 @@ Every role and collection generated here follows `docs/design-principles.md` (Ch
 
 ## The git-init gotcha
 
-A freshly generated role **or collection** must be `git init`'d before molecule will work. The scaffold's `.gitignore` ignores all of `roles/*` and `collections/*`; molecule/ansible-compat collects files via git, so until the artifact is its *own* git repo it can't discover its scenarios and fails with `'molecule/<scenario>/molecule.yml' glob failed`. This is also a precondition for `copier update`. `copier.yml`'s `_message_after_copy` reminds the user of this after generation.
+Run the Git initialization and commit above in each new role or collection before Molecule or `copier update`. The scaffold ignores `roles/*` and `collections/*`, so Git-based scenario discovery otherwise fails with `'molecule/<scenario>/molecule.yml' glob failed`.
