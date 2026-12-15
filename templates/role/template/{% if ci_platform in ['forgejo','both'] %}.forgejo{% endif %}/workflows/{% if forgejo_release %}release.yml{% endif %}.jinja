@@ -48,8 +48,10 @@ jobs:
           git config --global --add safe.directory "$(pwd)"
           default="${{ github.event.repository.default_branch }}"
           default="${default:-main}"
-          git config user.name "forgejo-actions"
-          git config user.email "forgejo-actions@noreply.local"
+          # The instance's actions-bot user, by its noreply address: the commit links to it.
+          host="${GITHUB_SERVER_URL#*://}"
+          git config user.name "actions-bot"
+          git config user.email "actions-bot@noreply.${host%%[:/]*}"
           git fetch origin "$default"
           git checkout -B "$default" FETCH_HEAD
           bash scripts/render-git-cliff-notes.sh --mode changelog --tag "$GITHUB_REF_NAME" --output CHANGELOG.md

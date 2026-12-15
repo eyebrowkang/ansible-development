@@ -110,7 +110,7 @@ Galaxy collection 的版本范围写成 `>=14,<15`，上界限定在已测的大
 - `.release-notes/v0.1.0.md`——首个 release 的人工发布说明种子；每个后续 tag 复制一份 `.release-notes/vX.Y.Z.md`，写 `Summary` 与 `Upgrade Notes`。没有迁移也显式写 `No upgrade steps required.`。
 - `cliff.toml`——git-cliff 配置，只生成自动 `Changes` 段；conventional commits 会分组，非规范提交进入 `Other Changes`，不再静默消失。
 - `scripts/render-git-cliff-notes.sh`——把 `.release-notes/<tag>.md` 与 git-cliff 的 `Changes` 合成 release notes / `CHANGELOG.md`。
-- `.forgejo/workflows/release.yml`——`on: push tags v*`，在 builder 镜像里下载 git-cliff → 合成 release notes → 调 Forgejo API 建 release → 合成 `CHANGELOG.md` 回写默认分支（`[skip ci]`）。
+- `.forgejo/workflows/release.yml`——`on: push tags v*`，在 builder 镜像里下载 git-cliff → 合成 release notes → 调 Forgejo API 建 release → 合成 `CHANGELOG.md` 回写默认分支（`[skip ci]`）。回写的提交作者是实例上的 `actions-bot` 用户，用它的 noreply 地址 `actions-bot@noreply.<实例主机名>`，提交会关联到这个用户；实例上没有这个用户时，提交照常推送，只是不关联到任何用户。
 - `CHANGELOG.md`——初始种子，首个 release 起由 workflow 合成。
 
 发布时先确认 `.release-notes/<tag>.md` 已提交，再打 tag（用 Forgejo 自动注入的 `GITHUB_TOKEN`，**无需额外 secret**）：
