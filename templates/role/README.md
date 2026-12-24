@@ -24,7 +24,7 @@ uvx copier update --trust
 - `molecule/default` — **Docker** scenario (fast; runs on GitHub & Forgejo) *(optional, `include_docker`)*
 - `molecule/vagrant` — **Vagrant+libvirt** scenario (VM-only needs; local + self-hosted Forgejo) *(optional, `include_vagrant`; ≥1 scenario required)*
 - `.github/workflows` and/or `.forgejo/workflows` — CI (+ optional GitHub release automation: release-please / Galaxy import)
-- `.release-notes/`, `cliff.toml`, `scripts/render-git-cliff-notes.sh` — optional Forgejo release notes: manual Summary/Upgrade Notes + git-cliff Changes
+- `.forgejo/release.sh`, `cliff.toml`, `CHANGELOG.md` and the release workflows — optional Forgejo releases through a Release PR: Summary/Upgrade Notes by hand, Changes from git-cliff
 - `Makefile` — `make test` / `make test-vm` / `make lint`
 - `.pre-commit-config.yaml` (enable with `uvx pre-commit install`), `.yamllint.yml`, `.ansible-lint`, `meta/main.yml`
 

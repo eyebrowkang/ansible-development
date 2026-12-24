@@ -28,13 +28,13 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `needs_systemd` | docker 场景是否用 systemd 镜像 |
 | `shell_templates` | role 是否渲染 shell 模板（`templates/**/*.sh.j2`）并需 shellcheck（生成 `tests/` + lint 步骤） |
 | `release_automation` | （仅 `ci_platform` 含 github 时问）生成 GitHub release 自动化：release-please + 语义化 PR 标题检查 + Galaxy 导入 |
-| `forgejo_release` | （仅 `ci_platform` 含 forgejo 时问，纯 forgejo 默认开）生成 Forgejo tag 驱动发布：`.release-notes/v*.md` 写人工 Summary/Upgrade Notes，push `v*` tag → git-cliff 出 Changes + 建 Forgejo release + 回写 CHANGELOG |
+| `forgejo_release` | （仅 `ci_platform` 含 forgejo 时问，纯 forgejo 默认开）用 Release PR 发版：release-prepare 开 PR（Changes 由 git-cliff 生成），人写 Summary / Upgrade Notes 并合并 → 自动打 `vX.Y.Z` tag → 建 Forgejo release。要给仓库建一条 integration，见「Forgejo Release PR」 |
 | `forgejo_url` | （仅 `ci_platform` 含 forgejo 时问）Forgejo 实例地址，如 `https://git.example.com`；`builder_registry` 的默认值由它的主机名推出 |
 | `forgejo_runner_label` | （同上）Forgejo 容器 job（lint、docker molecule、release）的 `runs-on` label，默认 `ubuntu-24.04` |
 | `forgejo_vagrant_runner_labels` | （`ci_platform` 含 forgejo 且开了 `include_vagrant` 时问）vagrant job 的 `runs-on` label 列表（YAML 列表），默认 `[ubuntu-24.04, privileged]`；那台 runner 要配置成 privileged 并能用 `/dev/kvm` |
 | `forgejo_molecule_trigger` | （同上）Forgejo 的 `molecule.yml` 何时运行：`push`（默认，推送 main 时和手动）或 `dispatch`（只手动，运行时勾选要跑的场景，每个场景一个布尔输入）。molecule 跑得久、自托管 runner 没有隔离时选 `dispatch`；已有仓库用 `uvx copier update --trust --defaults -d forgejo_molecule_trigger=dispatch` 切换 |
 | `builder_registry` | Forgejo builder 镜像所在 registry |
-| `builder_tag` | builder 镜像 tag —— 应填不可变 tag（`builder/v*` 发布的 `vX.Y.Z`，或 build-image.yml 产出的 `sha-ab12cd3`），别用 `latest`：它会变，runner 关着 `force_pull` 时还会过时；默认是占位 `sha-REPLACE_ME`，记得替换 |
+| `builder_tag` | builder 镜像 tag —— 应填不可变 tag（`builder/v*` 发布的 `vX.Y.Z`，或 main 上的 `sha-ab12cd3`），别用 `latest`：它会变，runner 关着 `force_pull` 时还会过时；默认是占位 `sha-REPLACE_ME`，记得替换 |
 
 > **目录命名约定**：role 目录用 `<namespace>.<name>`（与 converge 里的 `role: namespace.role_name` 对应，molecule 把上级目录加入 `ANSIBLE_ROLES_PATH`）。
 
@@ -94,35 +94,40 @@ scripts/setup-repo.sh <owner>/ansible-role-x \
 
 ## 依赖更新
 
-生成的仓库不跑 Renovate，也不带 `renovate.json`。工具链的版本范围（`pyproject.toml`）、Actions、molecule 的镜像、Galaxy collection 的版本范围都由模板决定，升级只有一条路径：
+模板不生成 `renovate.json`。工具链的版本范围（`pyproject.toml`）、Actions、molecule 的镜像、Galaxy collection 的版本范围都由模板决定，升级只有一条路径：
 
 1. 脚手架自己接入 Renovate（根目录的 `renovate.json`），升级 PR 改的是模板，经过脚手架自测后发版。
 2. 各仓库 `copier update` 到新版本，同时 `uv lock --upgrade` 刷新 `uv.lock`（见 [updating-from-template.md](updating-from-template.md)）。
 
-在生成的仓库里直接改这些版本，下次 `copier update` 可能冲突；要升级就改模板。仓库自己特有的依赖（比如测试用到的软件版本）不在此列，由仓库自己维护。
+在生成的仓库里直接改这些版本，下次 `copier update` 可能冲突；要升级就改模板。仓库自己特有的依赖（比如测试用到的软件版本）不在此列，由仓库自己接入 Renovate（见 [updating-from-template.md](updating-from-template.md) 的「依赖版本」）。
 
 Galaxy collection 的版本范围写成 `>=14,<15`，上界限定在已测的大版本。Renovate 能把这种写法整体换成新的大版本（`>=15,<16`），`>=14.0.0,<15.0.0` 却会被它改成小版本范围；ansible-galaxy 对两种写法的匹配结果相同。
 
-## Forgejo tag 驱动发布（自托管）
+## Forgejo Release PR（自托管）
 
-`forgejo_release`（仅 `ci_platform` 含 forgejo 时询问；纯 forgejo 默认开，`both` 默认关以免与 release-please 重复）生成自托管 role 的经典 tag 流（不发 Galaxy）：
+`forgejo_release`（仅 `ci_platform` 含 forgejo 时询问；纯 forgejo 默认开，`both` 默认关以免与 release-please 重复）生成 ci-playbook 的发版流程，不发 Galaxy：
 
-- `.release-notes/v0.1.0.md`——首个 release 的人工发布说明种子；每个后续 tag 复制一份 `.release-notes/vX.Y.Z.md`，写 `Summary` 与 `Upgrade Notes`。没有迁移也显式写 `No upgrade steps required.`。
-- `cliff.toml`——git-cliff 配置，只生成自动 `Changes` 段；conventional commits 会分组，非规范提交进入 `Other Changes`，不再静默消失。
-- `scripts/render-git-cliff-notes.sh`——把 `.release-notes/<tag>.md` 与 git-cliff 的 `Changes` 合成 release notes / `CHANGELOG.md`。
-- `.forgejo/workflows/release.yml`——`on: push tags v*`，在 builder 镜像里下载 git-cliff → 合成 release notes → 调 Forgejo API 建 release → 合成 `CHANGELOG.md` 回写默认分支（`[skip ci]`）。回写的提交作者是实例上的 `actions-bot` 用户，用它的 noreply 地址 `actions-bot@noreply.<实例主机名>`，提交会关联到这个用户；实例上没有这个用户时，提交照常推送，只是不关联到任何用户。
-- `CHANGELOG.md`——初始种子，首个 release 起由 workflow 合成。
+- `.forgejo/workflows/release-prepare.yml`——手动运行、填版本号，开 Release PR；PR 合并后校验并打 tag。
+- `.forgejo/workflows/release.yml`——`v*` tag → Forgejo release，正文是 `CHANGELOG.md` 里这个版本的章节。
+- `.forgejo/workflows/pr-checks.yml`——PR 标题符合 Conventional Commits；Release PR 的说明写完了、Changes 和 main 一致。
+- `.forgejo/release.sh`、`cliff.toml`——上面几个 workflow 共用的脚本和 git-cliff 配置。
+- `CHANGELOG.md`——空的种子，第一次 release-prepare 往里加章节。
 
-发布时先确认 `.release-notes/<tag>.md` 已提交，再打 tag（用 Forgejo 自动注入的 `GITHUB_TOKEN`，**无需额外 secret**）：
+每个仓库先做一次（[credentials.md](https://git.utlas.de/eyebrowkang/ci-playbook/src/branch/main/scenarios/credentials.md) 的 C）：
 
-```bash
-cp .release-notes/v0.1.0.md .release-notes/v0.2.0.md
-$EDITOR .release-notes/v0.2.0.md
-git add .release-notes/v0.2.0.md && git commit -m "docs(release): v0.2.0 notes"
-git tag v0.2.0 && git push origin v0.2.0
-```
+1. 在 Forgejo 上建一条 integration，claim 只认本仓库、`refs/heads/main` 和 `release-prepare.yml`，资源只选本仓库，权限 `repository: write`。
+2. 把它的 audience 设成仓库变量 `RELEASE_OIDC_AUDIENCE`。
+3. 仓库设置 → 标签保护，加 `v*`。
 
-> tag 打在默认分支上（回写 `CHANGELOG.md` 那步会切到默认分支）。若默认分支受保护不许直接 push、或你想本地手动维护 `CHANGELOG.md`，删掉 release.yml 里「Sync CHANGELOG.md」那一步即可。`both` 平台若两个开关都开会同时有两套发布，通常只用其一。
+发版：
+
+1. Actions → release-prepare → Run workflow，填 `v0.2.0`。
+2. 在自动开出的 PR 里编辑 `CHANGELOG.md`，把 `Summary` 和 `Upgrade Notes` 的 TODO 换掉（没有升级步骤就写 `None.`）。`Changes` 不手改。
+3. 合并。tag 和 release 自动完成。
+
+出错怎么处理、为什么这样设计，见 [release.md](https://git.utlas.de/eyebrowkang/ci-playbook/src/branch/main/scenarios/release.md)。`both` 平台若两个开关都开会同时有两套发布，通常只用其一。
+
+这几个文件是静态的，`runs-on` 固定 `ubuntu-24.04`，不跟 `forgejo_runner_label` 走；还引用了 `git.utlas.de/actions` 上的共享 action，runner 要能访问到。
 
 ## tasks/ 拆分约定（推荐，非强制）
 

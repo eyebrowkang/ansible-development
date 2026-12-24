@@ -59,29 +59,31 @@ _message_after_copy: |
   {% if ci_platform in ['forgejo', 'both'] and builder_tag == 'sha-REPLACE_ME' %}
 
   ⚠ builder_tag is still the placeholder. Set it to a real immutable tag from
-    build-image.yml (e.g. sha-ab12cd3): 'latest'/'main' move under the same
-    commit (and go stale on a runner with force_pull:false), and the
+    images/builder (vX.Y.Z from a builder/v* release): 'latest' moves under the
+    same commit (and goes stale on a runner with force_pull:false), and the
     placeholder won't pull.
   {% endif %}
   {% if forgejo_release or collection_forgejo_release %}
 
   {% if kind == 'role' %}
-  Forgejo release: push a tag to cut a release, e.g.
-    $EDITOR .release-notes/v0.1.0.md
-    git tag v0.1.0 && git push origin v0.1.0
-  → .forgejo/workflows/release.yml builds the changelog (manual Summary/Upgrade Notes + git-cliff Changes) and creates the release.
+  Forgejo release: a Release PR. Once per repository: create its integration, set the
+  RELEASE_OIDC_AUDIENCE variable and protect v* tags (docs/creating-a-role.md). Then
+    Actions → release-prepare → Run workflow with the version (v0.1.0)
+    write Summary and Upgrade Notes in the PR it opens, and merge it
+  → the tag is pushed and .forgejo/workflows/release.yml creates the release.
   {% else %}
-  Forgejo release: prepare the release commit, then push the matching plain SemVer tag
-  (bare, no v — it must equal galaxy.yml's version), e.g.
+  Forgejo release: prepare the release commit, then push the matching vX.Y.Z tag
+  (galaxy.yml's version with a v in front), e.g.
     <bump galaxy.yml version> && make changelog && git commit
-    git tag 0.1.0 && git push origin 0.1.0
-  → .forgejo/workflows/release.yml verifies + builds that immutable tag and creates the release with the tarball attached.
+    git tag v0.1.0 && git push origin v0.1.0
+  → .forgejo/workflows/release.yml verifies + builds that immutable tag and creates the
+    release with the tarball and SHA256SUMS attached.
   {% endif %}
   {% endif %}
   {% if collection_release %}
 
   Galaxy release: prepare the release commit (bump galaxy.yml + make changelog + commit),
-    then push the matching plain SemVer tag (e.g. git tag 0.1.0) → .github/workflows/release.yml
+    then push the matching vX.Y.Z tag (e.g. git tag v0.1.0) → .github/workflows/release.yml
     builds that immutable tag, publishes to Ansible Galaxy and cuts a GitHub release.
     Configure a GALAXY_API_KEY secret first.
   {% endif %}
@@ -224,7 +226,7 @@ release_automation:
 forgejo_release:
   type: bool
   when: "{{ kind == 'role' and ci_platform in ['forgejo', 'both'] }}"
-  help: "Add Forgejo tag-driven release? Write .release-notes/v*.md, push a v* tag -> git-cliff adds Changes, CHANGELOG.md is regenerated, and a Forgejo release is created."
+  help: "Add Forgejo releases through a Release PR? release-prepare opens it with git-cliff's Changes, you write Summary and Upgrade Notes and merge, then the vX.Y.Z tag and the Forgejo release follow. Needs an integration for the repository (docs/creating-a-role.md)."
   default: "{{ kind == 'role' and ci_platform == 'forgejo' }}"
 
 # ============================================================= collection-only ===
@@ -288,7 +290,7 @@ collection_release:
   when: "{{ kind == 'collection' and ci_platform in ['github', 'both'] }}"
   help: >-
     Add GitHub -> Galaxy release automation? Prepare the release commit (bump galaxy.yml +
-    make changelog + commit), then push the matching plain SemVer tag (0.2.0, no v): the
+    make changelog + commit), then push the matching vX.Y.Z tag (galaxy.yml keeps X.Y.Z): the
     workflow verifies + builds that immutable tag, publishes the collection to Ansible
     Galaxy, and cuts a GitHub release. Needs a GALAXY_API_KEY secret.
   default: "{{ kind == 'collection' and ci_platform in ['github', 'both'] }}"
@@ -298,9 +300,9 @@ collection_forgejo_release:
   when: "{{ kind == 'collection' and ci_platform in ['forgejo', 'both'] }}"
   help: >-
     Add Forgejo tag-driven release? Prepare the release commit (bump galaxy.yml +
-    make changelog + commit), then push the matching plain SemVer tag (0.2.0, no v): the
+    make changelog + commit), then push the matching vX.Y.Z tag (galaxy.yml keeps X.Y.Z): the
     workflow verifies + builds that immutable tag and creates a Forgejo release with the
-    tarball attached (not published to Galaxy — the self-hosted track). Uses the
+    tarball and SHA256SUMS attached (not published to Galaxy — the self-hosted track). Uses the
     auto-injected GITHUB_TOKEN.
   default: "{{ kind == 'collection' and ci_platform == 'forgejo' }}"
 
@@ -363,6 +365,6 @@ builder_registry:
 
 builder_tag:
   type: str
-  help: "Builder image tag — PIN an immutable tag (a moving tag isn't reproducible, and goes stale on a runner with force_pull:false): prefer a versioned 'vX.Y.Z' from a 'builder/v*' image release, else a 'sha-<short>'. Never 'latest'/'main'. Replace the placeholder default."
+  help: "Builder image tag — PIN an immutable tag (a moving tag isn't reproducible, and goes stale on a runner with force_pull:false): prefer a versioned 'vX.Y.Z' from a 'builder/v*' image release, else a 'sha-<short>'. Never 'latest'. Replace the placeholder default."
   default: "sha-REPLACE_ME"
   when: "{{ ci_platform in ['forgejo', 'both'] }}"

@@ -1,13 +1,13 @@
 ---
 name: release
 # Tag-driven Forgejo release (self-hosted; not published to Galaxy).  Prepare the
-# release commit first: bump galaxy.yml, run `make changelog`, commit, then push a
-# plain SemVer tag such as 0.2.2.  A release tag is immutable: this workflow checks
+# release commit first: bump galaxy.yml (0.2.2), run `make changelog`, commit, then push
+# the tag v0.2.2: the version with a v.  A release tag is immutable: this workflow checks
 # out and builds that exact tag and never writes a branch or moves a tag.
 on:
   push:
     tags:
-      - '[0-9]*'
+      - 'v[0-9]*'
 
 jobs:
   release:
@@ -16,30 +16,31 @@ jobs:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
 {% raw %}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
       - name: Verify immutable release input
         run: |
           git config --global --add safe.directory "$(pwd)"
-          version="$GITHUB_REF_NAME"
-          printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)*$' \
-            || { echo "::error::tag '$version' is not a plain SemVer X.Y.Z[-pre][+build]"; exit 1; }
+          version="${GITHUB_REF_NAME#v}"   # the collection's version: SemVer, no v
+          printf '%s' "$GITHUB_REF_NAME" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
+            || { echo "::error::tag '$GITHUB_REF_NAME' is not vX.Y.Z[-pre]"; exit 1; }
           metadata_version="$(awk '/^version:/ { print $2; exit }' galaxy.yml)"
           [ "$metadata_version" = "$version" ] \
-            || { echo "::error::tag '$version' does not match galaxy.yml version '$metadata_version'"; exit 1; }
-          [ "$(git describe --exact-match --tags HEAD)" = "$version" ] \
-            || { echo "::error::HEAD is not exactly tag '$version'"; exit 1; }
+            || { echo "::error::tag '$GITHUB_REF_NAME' does not match galaxy.yml version '$metadata_version'"; exit 1; }
+          [ "$(git describe --exact-match --tags HEAD)" = "$GITHUB_REF_NAME" ] \
+            || { echo "::error::HEAD is not exactly tag '$GITHUB_REF_NAME'"; exit 1; }
       - run: uv sync --locked
       - name: Build the collection from the release tag
         run: |
           uv run ansible-galaxy collection build --output-path dist
+          cd dist && sha256sum -- *.tar.gz > SHA256SUMS
 
-      - name: Create the Forgejo release + upload the tarball
+      - name: Create the Forgejo release + upload the tarball and SHA256SUMS
         run: |
-          tarball="$(ls dist/*.tar.gz)"
-          version="$GITHUB_REF_NAME"
+          version="${GITHUB_REF_NAME#v}"
+          case $version in *-*) prerelease=true ;; *) prerelease=false ;; esac
           # Use the release_summary from the changelog (may be non-English) as the
           # release body; fall back to a short pointer if it can't be read.
           body="$(uv run python -c '
@@ -59,16 +60,18 @@ jobs:
           )
           ' "$version" 2>/dev/null || true)"
           [ -n "$body" ] || body="已发布 ${GITHUB_REF_NAME},详见 CHANGELOG.md。"
-          rel_id="$(jq -n --arg tag "$GITHUB_REF_NAME" --arg body "$body" \
-              '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: false}' \
+          rel_id="$(jq -n --arg tag "$GITHUB_REF_NAME" --arg body "$body" --argjson pre "$prerelease" \
+              '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: $pre}' \
             | curl -fsSL -X POST \
                 "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases" \
                 -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
                 -H "Content-Type: application/json" --data @- \
             | jq -r '.id')"
           [ -n "$rel_id" ] && [ "$rel_id" != null ] || { echo "::error::release creation returned no id"; exit 1; }
-          curl -fsSL -X POST \
-            "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?name=$(basename "$tarball")" \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-            -F "attachment=@${tarball}"
+          for f in dist/*.tar.gz dist/SHA256SUMS; do
+            curl -fsSL -X POST \
+              "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?name=$(basename "$f")" \
+              -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+              -F "attachment=@$f"
+          done
 {% endraw %}

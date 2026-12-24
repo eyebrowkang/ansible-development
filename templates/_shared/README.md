@@ -51,6 +51,11 @@ next update.
 | `molecule/arm64/create.yml`  | `role/template/molecule/{…arm64…}/create.yml`                            | `collection/template/extensions/molecule/{…arm64…}/create.yml`                           |
 | `molecule/arm64/destroy.yml` | `role/template/molecule/{…arm64…}/destroy.yml`                           | `collection/template/extensions/molecule/{…arm64…}/destroy.yml`                          |
 
+The role's release files (`forgejo_release`) are symlinks too, but to the **scaffold's own copies**
+(`.forgejo/release.sh`, `.forgejo/workflows/{release-prepare,release,pr-checks}.yml`, `cliff.toml`),
+since the scaffold releases with the same flow. They come from ci-playbook; keep them free of
+anything only the scaffold has.
+
 (`{…default…}` = `{% if include_docker %}default{% endif %}`, `{…arm64…}` = `{% if include_arm64 %}arm64{% endif %}`.)
 
 Within one subtree, the vagrant scenario's docker-off copies of `converge.yml`,
