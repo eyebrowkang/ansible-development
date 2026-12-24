@@ -46,9 +46,50 @@ git push -u origin <branch>
 
 ## 依赖版本
 
-生成的仓库不跑 Renovate：`pyproject.toml` 的版本范围、Actions、molecule 镜像、Galaxy collection 的版本范围都由模板决定，由脚手架里的 Renovate 升级，各仓库只通过 `copier update` 拿到。`uv.lock` 不由模板生成，所以每次 update 时用 `uv lock --upgrade` 刷新。
+分两类，各有各的升级入口，不会互相冲突：
 
-不要在仓库里单独升级这些版本：下次 update 时，模板改成的值和你的不一样就会冲突。
+| 类别 | 例子 | 谁升级 |
+|---|---|---|
+| 公共依赖 | `pyproject.toml` 的版本范围、Actions、builder 镜像、molecule 的测试镜像、Galaxy collection 的版本范围、`uv.lock` | 脚手架里的 Renovate 改模板，各仓库通过 `copier update` 拿到（`uv.lock` 用 `uv lock --upgrade` 刷新） |
+| 仓库自己的依赖 | collection 装的、测试里用的软件版本（caddy、restic、headscale…） | 仓库自己的 `renovate.json` |
+
+公共依赖不要在仓库里单独升级：下次 update 时，模板改成的值和你的不一样就会冲突。
+
+**molecule 的测试镜像**（collection）写在根目录的 `.env.yml`（molecule 渲染 `molecule.yml` 时会读它），每个 docker 场景的 platform 都写 `image: ${TEST_IMAGE}`。
+自己加的场景也这样写，不要抄一份 digest：脚手架只升级 `.env.yml` 里的那一个。
+
+**仓库自己的 `renovate.json`** 只开 `custom.regex`，这样它碰不到公共依赖：
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Only the software versions the tests use. Every other version comes from the ansible-development scaffold through copier update.",
+  "extends": ["local>renovate/renovate-config"],
+  "enabledManagers": ["custom.regex"],
+  "semanticCommits": "enabled",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The version the molecule scenarios test",
+      "managerFilePatterns": ["/^extensions/molecule/.+/inventory/group_vars/.+\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\w+: \"(?<currentValue>[^\"]+)\""
+      ],
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "A new tested version changes the tests only",
+      "matchManagers": ["custom.regex"],
+      "semanticCommitType": "test"
+    }
+  ]
+}
+```
+
+版本旁边写一行 `# renovate: datasource=github-releases depName=caddyserver/caddy`。还要在仓库设置里把 `renovate-bot` 加为协作者（write），
+bot 才能开 PR。没有自己的软件版本的仓库（例如 operations）不需要这个文件。
 
 ## 注意点
 

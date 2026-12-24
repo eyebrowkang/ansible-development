@@ -16,8 +16,8 @@ driver:
 platforms:
   - name: {{ collection_name | replace('_', '-') }}-example-debian13
     # systemd-enabled image so service/timer units can be tested in-container.
-    # Pinned by digest (force_pull stays effective + reproducible); bump periodically.
-    image: geerlingguy/docker-debian13-ansible:latest@sha256:19bf6c5ca7e72a0273ad94170345d9c6ff4314be635f9c80f5f655f2beca23ac
+    # Pinned in .env.yml, for every scenario.
+    image: ${TEST_IMAGE}
     systemd: true
     groups:
       - example_servers

@@ -3,6 +3,7 @@
   "description": "Generated roles and collections take their versions from the templates here, through copier update; they don't run Renovate themselves.",
   "extends": ["local>renovate/renovate-config"],
   "ignorePaths": [
+    "templates/role/template/**/*forgejo_release*",
     "templates/*/template/.pre-commit-config.yaml",
     "templates/*/template/.python-version"
   ],
@@ -44,10 +45,10 @@
     },
     {
       "customType": "regex",
-      "description": "The molecule scenarios' container images",
-      "managerFilePatterns": ["/^templates/.+/molecule\\.yml\\.jinja$/"],
+      "description": "The molecule scenarios' container images: a role's in molecule.yml, a collection's in .env.yml",
+      "managerFilePatterns": ["/^templates/.+/molecule\\.yml\\.jinja$/", "/^templates/.+\\.env\\.yml/"],
       "matchStrings": [
-        "image: (?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+        "(?:image|TEST_IMAGE): (?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
       ],
       "datasourceTemplate": "docker"
     },
@@ -61,17 +62,6 @@
       ],
       "datasourceTemplate": "galaxy-collection",
       "versioningTemplate": "pep440"
-    },
-    {
-      "customType": "regex",
-      "description": "git-cliff, downloaded by the release workflows",
-      "managerFilePatterns": ["/^\\.forgejo/workflows/[^/]+$/", "/^templates/.+/workflows/[^/]+$/"],
-      "matchStrings": [
-        "ver=(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s+mkdir -p /tmp/gc\\s+curl -fsSL \"https://github\\.com/orhun/git-cliff/"
-      ],
-      "depNameTemplate": "orhun/git-cliff",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.+)$"
     },
     {
       "customType": "regex",
