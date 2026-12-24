@@ -14,7 +14,12 @@
         pull: true
         privileged: "{{ item.systemd | default(false) }}"
         cgroupns_mode: "{{ 'host' if (item.systemd | default(false)) else omit }}"
-        volumes: "{{ ['/sys/fs/cgroup:/sys/fs/cgroup:rw'] if (item.systemd | default(false)) else omit }}"
+        # The second mount masks systemd-binfmt: in a privileged container it clears the
+        # host kernel's binfmt registrations at boot, which breaks every emulated (QEMU)
+        # build running on the host at that moment.
+        volumes: >-
+          {{ ['/sys/fs/cgroup:/sys/fs/cgroup:rw', '/dev/null:/etc/systemd/system/systemd-binfmt.service:ro']
+             if (item.systemd | default(false)) else omit }}
         tmpfs: "{{ ['/run', '/tmp'] if (item.systemd | default(false)) else omit }}"
         # Docker sets ip_unprivileged_port_start to 0 in a container's network namespace, so
         # any process may listen below 1024; a host's 1024 makes a missing
