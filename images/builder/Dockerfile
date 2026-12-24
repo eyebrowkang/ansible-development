@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Lean CI toolchain for the docker molecule scenario (Forgejo container jobs).
 # Under DooD the runner automounts the host docker socket, so only the docker
-# CLIENT is needed here. Tag immutably — see .forgejo/workflows/build-image.yml.
+# CLIENT is needed here. Tag immutably — see .forgejo/workflows/image.yml.
 # Bases + uv are digest-pinned so a given sha-<short> rebuilds reproducibly (tag locks
 # the recipe; digests lock the product). Refresh: docker buildx imagetools inspect <img>.
 FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0

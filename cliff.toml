@@ -1,29 +1,14 @@
-# git-cliff configuration for the scaffold's own releases (push a v* tag).
-# Human-facing release notes live in .release-notes/vX.Y.Z.md:
-#   ### Summary
-#   ### Upgrade Notes
-# git-cliff owns only the automated "Changes" section below.
-# Docs: https://git-cliff.org
+# git-cliff 只生成 CHANGELOG.md 每个版本章节里 "### Changes" 下面的内容（由 .forgejo/release.sh 调用）。
+# Summary / Upgrade Notes 由人在 Release PR 里写。
+# 本地预览下一个版本的变更：.forgejo/release.sh changes v1.3.0
 [changelog]
-header = """
-# Changelog
-
-All notable changes to this project are documented in this file.
-"""
+header = ""
 body = """
-{% if version %}
-## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
-{% else %}
-## [unreleased]
-{% endif %}
-
-### Changes
 {% for group, commits in commits | group_by(attribute="group") %}
-#### {{ group | upper_first }}
+#### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
-- {% if commit.scope %}_{{ commit.scope }}_: {% endif %}{{ commit.message | upper_first }}{% if commit.breaking %}
-  - **Breaking:** {{ commit.breaking_description }}{% endif %}
-{% endfor %}
+- {% if commit.scope %}**{{ commit.scope }}**: {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }} ({{ commit.id | truncate(length=8, end="") }}){% if commit.breaking %} — **BREAKING**{% endif %}
+{%- endfor %}
 {% endfor %}
 """
 trim = true
@@ -31,31 +16,24 @@ footer = ""
 
 [git]
 conventional_commits = true
+# 不符合约定的提交也列出来（归到 Other），不悄悄丢掉；只取第一行（body 里可能有 "## " 之类的行）。
 filter_unconventional = false
-split_commits = false
-protect_breaking_commits = true
+# 只改了 CHANGELOG.md 的提交不列出来：Release PR 里人补说明的提交，用 merge/rebase 合并时会进 main。
+exclude_paths = ["**/CHANGELOG.md"]
+# Release PR 的提交不用单独跳过：它们只改 CHANGELOG.md，已经被 exclude_paths 排除。不要加 chore(release) 的 skip：
+# 那样 Release PR 里夹带的代码改动 squash 合并后会悄悄发布，而且不出现在 Changes 里。
 commit_parsers = [
-  # Release plumbing should not appear in user-facing notes.
-  { message = '^chore\(changelog\):', skip = true },
-  { message = '^chore\(release\):', skip = true },
-  { message = '^Merge ', skip = true },
-  { message = '^Merged ', skip = true },
-
-  { message = "^feat", group = "Features" },
-  { message = "^fix", group = "Bug Fixes" },
-  { message = "^perf", group = "Performance" },
-  { message = "^refactor", group = "Refactoring" },
-  { message = "^docs", group = "Documentation" },
-  { message = "^test", group = "Tests" },
-  { message = '^chore\(deps\)', group = "Dependencies" },
-  { message = "^build", group = "Build" },
-  { message = "^ci", group = "CI" },
-  { message = "^style", group = "Style" },
-  { message = "^revert", group = "Reverts" },
-  { message = "^chore", group = "Maintenance" },
-  # Non-conventional commits are deliberately kept instead of silently disappearing.
-  { message = ".*", group = "Other Changes" },
+  { message = '^Merge', skip = true },
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 2 -->Performance" },
+  { message = "^refactor", group = "<!-- 3 -->Refactoring" },
+  { message = "^docs", group = "<!-- 4 -->Documentation" },
+  { message = '^chore\(deps\)', group = "<!-- 5 -->Dependencies" },
+  { message = "^(build|ci)", group = "<!-- 6 -->Build and CI" },
+  { message = ".*", group = "<!-- 9 -->Other" },
 ]
-filter_commits = false
-tag_pattern = "^v[0-9]"   # anchored: only vX.Y.Z release tags (not archive/* or builder/v*)
+# 只认 vX.Y.Z（含 -rc.1 这类后缀）；builder/v1.0.0 之类带前缀的 tag 不算版本边界。
+# release.sh 自己算范围，不用这一项；直接运行 git cliff 时才用到。
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+"
 sort_commits = "oldest"

@@ -1,0 +1,52 @@
+---
+# PR 检查：标题符合 Conventional Commits（squash 合并后它就是提交信息，git-cliff 按它分组）；
+# Release PR（release-prepare 开的 release/vX.Y.Z、release/<线名>/vX.Y.Z 分支）检查发版说明。说明见 scenarios/pr-checks.md。
+#
+# 复制到 .forgejo/workflows/pr-checks.yml。只用自动 token（只读）。注意 runner 本身是特权的
+# （scenarios/pr-checks.md），不可信的 PR 不要直接跑 CI。
+# 没用 Release PR 流程（没有 .forgejo/release.sh）的仓库，删掉 release-pr job。
+name: pr-checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  title:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # type(scope)!: subject；type 与 cliff.toml 的分组一致。
+          re='^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+'
+          if [[ ! $TITLE =~ $re ]]; then
+            echo "::error::PR 标题不符合 Conventional Commits：'$TITLE'。例：'feat(api): add /healthz'、'fix!: drop old config'"
+            exit 1
+          fi
+          echo "ok: $TITLE"
+
+  # 只改了这条线的 CHANGELOG；版本号合法；Summary / Upgrade Notes 写好了；Changes 和 main 的最新状态一致
+  # （main 前进了就失败，重跑 release-prepare 刷新）。
+  release-pr:
+    if: startsWith(github.head_ref, 'release/') && contains(github.head_ref, '/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: https://github.com/actions/checkout@v7
+        with:
+          fetch-depth: 0   # git-cliff 要完整历史和 tag；同时取到 origin/<目标分支>
+          persist-credentials: false
+      - env:
+          # renovate: datasource=github-releases depName=orhun/git-cliff extractVersion=^v(?<version>.+)$
+          GIT_CLIFF_VERSION: 2.14.2
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          v=${HEAD_REF#release/}
+          file=$(.forgejo/release.sh changelog "$v")
+          # Release PR 只改 CHANGELOG：其他改动走普通 PR，才会出现在 Changes 里。
+          other=$(git diff --name-only "origin/$BASE_REF"...HEAD | grep -vxF "$file" || true)
+          [ -z "$other" ] || { echo "::error::Release PR 只能改 $file，这些改动要走单独的 PR：$other"; exit 1; }
+          .forgejo/release.sh validate "$v"
+          .forgejo/release.sh install-cliff
+          .forgejo/release.sh check "$v" "origin/$BASE_REF"

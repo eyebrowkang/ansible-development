@@ -10,7 +10,7 @@ name: test-template
 # latest `builder/v*` release tag, so there's no hardcoded image version here. Only the
 # registry host comes from a variable: vars.BUILDER_REGISTRY (e.g. git.utlas.de/eyebrowkang).
 # A manual run can test another tag instead (input builder_tag): run it on the image
-# build-image.yml pushed from main (sha-<short>) before tagging that commit builder/v*.
+# image.yml pushed from main (sha-<short>) before releasing builder/v*.
 #
 # Every copier-copy step below passes --vcs-ref=HEAD so the self-test generates from the
 # CURRENT commit. Copier's default when copying a local git repo is the latest *tag*, so on
@@ -22,6 +22,11 @@ on:
     paths:
       - templates/**
       - copier.yml
+      - .forgejo/release.sh                    # the role template links to these release files
+      - .forgejo/workflows/release-prepare.yml
+      - .forgejo/workflows/release.yml
+      - .forgejo/workflows/pr-checks.yml
+      - cliff.toml
       - pyproject.toml
       - uv.lock
       - .forgejo/workflows/test-template.yml
@@ -29,6 +34,11 @@ on:
     paths:
       - templates/**
       - copier.yml
+      - .forgejo/release.sh                    # the role template links to these release files
+      - .forgejo/workflows/release-prepare.yml
+      - .forgejo/workflows/release.yml
+      - .forgejo/workflows/pr-checks.yml
+      - cliff.toml
       - pyproject.toml
       - uv.lock
       - .forgejo/workflows/test-template.yml
@@ -60,7 +70,7 @@ jobs:
       builder: ${{ steps.r.outputs.builder }}
       vagrant: ${{ steps.r.outputs.vagrant }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - id: r
         run: |
           reg="${{ vars.BUILDER_REGISTRY }}"
@@ -114,7 +124,7 @@ jobs:
             scenario: default
             shellcheck: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (${{ matrix.name }})
@@ -156,7 +166,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install scaffold toolchain (copier)
@@ -247,7 +257,7 @@ jobs:
             data: -d ci_platform=both -d collection_forgejo_release=true
             scenario: default
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       # The collection's .ansible-lint.jinja is the shared one plus its var-naming skip.
       - name: Collection .ansible-lint starts with the shared one
         if: matrix.name == 'defaults'
@@ -306,7 +316,7 @@ jobs:
           - name: enable-unit-tests
             update_data: -d include_unit_tests=true
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install scaffold toolchain (copier)
@@ -379,7 +389,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (defaults)
@@ -415,7 +425,7 @@ jobs:
       # Forgejo container.options can't grant --privileged/--device; the runner itself must
       # be configured privileged with /dev/kvm for the vagrant track.
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - name: Start libvirt daemons
         # libvirtd under tini's subreaper mode so daemonized qemu gets reaped (else destroy
         # hangs). tini + relaxed qemu.conf are baked into the vagrant image (>= v1.2.0).
@@ -453,7 +463,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate collection
@@ -504,7 +514,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate collection (with plugins)
@@ -556,7 +566,7 @@ jobs:
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (2.19.0 floor)

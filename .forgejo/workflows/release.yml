@@ -1,79 +1,35 @@
 ---
+# 发版的后半段：tag vX.Y.Z → Forgejo release，正文是 CHANGELOG.md 里这个版本的章节，没有附件。
+# tag 由 release-prepare.yml 在 Release PR 合并后自动打。
+# 这个 workflow 只用自动 token。
 name: release
-# Scaffold's own release. Add .release-notes/vX.Y.Z.md, then push a SemVer tag
-# (e.g. v0.1.0). The workflow combines that human summary/upgrade note with
-# git-cliff's automated Changes, creates a Forgejo release, and syncs CHANGELOG.md.
-# The tag is also what `copier update` targets as a version, so cutting a tag =
-# publishing a template version.
-# (Builder images are released separately via release-image.yml on `builder/v*` tags.)
+
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*', '*/v*']   # vX.Y.Z；多条发布线（.forgejo/release-lines）时还有 <线名>/vX.Y.Z
 
 jobs:
-  resolve-image:
-    # Resolve the newest released builder image (latest `builder/v*` tag) — no hardcoded tag.
-    runs-on: ubuntu-24.04
-    outputs:
-      builder: ${{ steps.r.outputs.builder }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: r
-        run: |
-          reg="${{ vars.BUILDER_REGISTRY }}"
-          tag="$(git ls-remote --tags --refs origin 'builder/v*' | sed 's@.*/builder/@@' | sort -V | tail -1)"
-          tag="${tag:-latest}"
-          echo "Resolved builder image tag: $tag"
-          echo "builder=$reg/ansible-builder:$tag" >> "$GITHUB_OUTPUT"
-
   release:
-    needs: resolve-image
     runs-on: ubuntu-24.04
-    container:
-      image: ${{ needs.resolve-image.outputs.builder }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://github.com/actions/checkout@v7
         with:
-          fetch-depth: 0   # git-cliff needs full history + tags
+          persist-credentials: false
 
-      - name: Install git-cliff
+      # 没有这个版本的章节（不是 release-prepare 打的 tag，章节也没写）时失败，不会发出空的 release。
+      - name: Release notes
         run: |
-          ver=2.14.2
-          mkdir -p /tmp/gc
-          curl -fsSL "https://github.com/orhun/git-cliff/releases/download/v${ver}/git-cliff-${ver}-x86_64-unknown-linux-musl.tar.gz" \
-            | tar -xz -C /tmp/gc --strip-components=1
-          install /tmp/gc/git-cliff /usr/local/bin/git-cliff
+          .forgejo/release.sh notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
 
-      - name: Build release notes for this tag
-        run: bash scripts/render-git-cliff-notes.sh --mode release --tag "$GITHUB_REF_NAME" --output RELEASE_NOTES.md
-
-      - name: Create the Forgejo release
-        run: |
-          jq -n --arg tag "$GITHUB_REF_NAME" --rawfile body RELEASE_NOTES.md \
-            '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: false}' \
-          | curl -fsSL -X POST \
-              "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases" \
-              -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-              -H "Content-Type: application/json" \
-              --data @-
-
-      # Keep CHANGELOG.md on the default branch in sync. Delete this step if you maintain
-      # CHANGELOG.md locally or the default branch rejects direct pushes.
-      - name: Sync CHANGELOG.md on the default branch
-        run: |
-          git config --global --add safe.directory "$(pwd)"
-          default="${{ github.event.repository.default_branch }}"
-          default="${default:-main}"
-          # The instance's actions-bot user, by its noreply address: the commit links to it.
-          host="${GITHUB_SERVER_URL#*://}"
-          git config user.name "actions-bot"
-          git config user.email "actions-bot@noreply.${host%%[:/]*}"
-          git fetch origin "$default"
-          git checkout -B "$default" FETCH_HEAD
-          bash scripts/render-git-cliff-notes.sh --mode changelog --tag "$GITHUB_REF_NAME" --output CHANGELOG.md
-          git add CHANGELOG.md
-          git diff --cached --quiet || {
-            git commit -m "chore(changelog): $GITHUB_REF_NAME [skip ci]"
-            git push origin "HEAD:$default"
-          }
+      - uses: https://code.forgejo.org/actions/forgejo-release@v2
+        with:
+          direction: upload
+          # release 已存在（重跑）时先删掉再建，否则 409 失败。tag 指向本次 run 的提交时不动 tag；
+          # 删 tag 重推之后不要再重跑旧 run，否则 tag 会被挪回旧提交。
+          # 发布后要改正文：在网页上改 release（重跑会用 tag 里的 CHANGELOG.md 覆盖回去），CHANGELOG.md 另开普通 PR 改。
+          override: true
+          skip-assets: true
+          release-notes-file: ${{ runner.temp }}/notes.md
+          # v1.2.0-rc.1 这类 tag 标成预发布。
+          prerelease: ${{ contains(github.ref_name, '-') }}

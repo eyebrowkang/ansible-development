@@ -1,0 +1,3 @@
+# 发布线（.forgejo/release.sh 的 use_line）：线名（tag 前缀，- 表示没有前缀）  CHANGELOG  路径（! 开头是排除）
+-        CHANGELOG.md                 !images/builder/**
+builder  images/builder/CHANGELOG.md  images/builder/**

@@ -1,0 +1,159 @@
+---
+# builder 镜像（images/builder/）：构建 → 冒烟测试 → 推送同一个镜像。来自 ci-playbook 的 container-image.yml
+# （https://git.utlas.de/eyebrowkang/ci-playbook，scenarios/container-image.md、multi-line.md）。
+#
+#   推 main              → latest + sha-<7 位>：发版前先用 sha-<7 位> 手动跑一遍 test-template
+#   推 tag builder/vX.Y.Z → vX.Y.Z + sha-<7 位>：各仓库的 builder_tag 钉的就是它，发布后不变
+#   PR、其他分支手动触发   → 只构建和测试，不推送
+name: image
+
+on:
+  push:
+    branches: [main]
+    tags: ['builder/v*']
+    paths: ['images/builder/Dockerfile*', .forgejo/workflows/image.yml]   # 推 tag 时不看 paths
+  pull_request:
+    paths: ['images/builder/Dockerfile*', .forgejo/workflows/image.yml]
+  workflow_dispatch:
+
+# 同一个 ref 的运行排队，不并发：连续推两次 main 时，旧构建不会晚于新构建推送、把 latest 盖回去。
+# 不同 ref（main 和 tag）照常并行，它们同时推送靠下面 Push 步骤的重推兜底。
+concurrency:
+  group: ${{ github.repository }}-image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_OWNER: ${{ github.repository_owner }}
+  OIDC_AUDIENCE: ${{ vars.PUBLISH_OIDC_AUDIENCE }}
+  TAG_PREFIX: builder/
+  CONTEXT: images/builder
+  PLATFORMS: linux/amd64
+  # Forgejo 没有 build summary 和它用的 artifact 后端，关掉省得报提示。
+  DOCKER_BUILD_SUMMARY: 'false'
+  DOCKER_BUILD_RECORD_UPLOAD: 'false'
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    enable-openid-connect: true
+    strategy:
+      fail-fast: false
+      max-parallel: 1   # 一个一个推：两个镜像共用基础层，同时推会撞 forgejo#12061
+      matrix:
+        include:
+          - name: ansible-builder
+            dockerfile: images/builder/Dockerfile
+            smoke: uv --version && docker --version && python3.14 --version && python3.9 --version && node --version &&
+              git --version && jq --version && make --version && shellcheck --version
+          - name: ansible-builder-vagrant
+            dockerfile: images/builder/Dockerfile.vagrant
+            smoke: uv --version && docker --version && python3.14 --version && python3.9 --version && node --version &&
+              vagrant --version && vagrant plugin list | grep -q vagrant-libvirt && qemu-system-x86_64 --version && virsh --version &&
+              dnsmasq --version && iptables --version && tini --version
+    env:
+      IMAGE_NAME: ${{ matrix.name }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
+    steps:
+      - id: names
+        run: |
+          registry=${GITHUB_SERVER_URL#https://}
+          echo "registry=$registry" >> "$GITHUB_OUTPUT"
+          echo "image=$registry/${IMAGE_OWNER,,}/${IMAGE_NAME,,}" >> "$GITHUB_OUTPUT"
+          # 版本号 = 去掉前缀的 tag；分支上用不到。
+          echo "version=${GITHUB_REF_NAME#"$TAG_PREFIX"}" >> "$GITHUB_OUTPUT"
+          # 只有 main 和版本 tag 推送，发布凭据也只认这两种 ref；PR、其他分支只构建和测试。
+          case $GITHUB_REF in refs/heads/main|refs/tags/"$TAG_PREFIX"v*) publish=true ;; *) publish=false ;; esac
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      # tag 必须是版本号：v1.2、vtest 这类 tag 在这里失败，不会推出这种镜像 tag，也不会开部署 PR。
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: https://git.utlas.de/actions/parse-version@v1.0.0
+        with:
+          ref: ${{ steps.names.outputs.version }}
+
+      - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - if: contains(env.PLATFORMS, ',')
+        uses: https://github.com/docker/setup-qemu-action@v4
+
+      # docker driver：直接用宿主机的 daemon，层缓存跨运行复用；containerd 镜像存储下也能多架构。
+      - uses: https://github.com/docker/setup-buildx-action@v4
+        with:
+          driver: docker
+
+      - id: meta
+        uses: https://github.com/docker/metadata-action@v6
+        with:
+          images: ${{ steps.names.outputs.image }}
+          tags: |
+            type=raw,value=${{ steps.names.outputs.version }},enable=${{ startsWith(github.ref, 'refs/tags/') }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha
+          # 默认会在推 tag 时多打一个 latest；要 latest 就在上面明确写。
+          flavor: latest=false
+
+      # 只构建这一次，载入宿主机 daemon；后面冒烟测试和推送用的都是它。
+      # 只打本次运行独有的 test-<run_id> 标签，最终的 tag 推送前一刻才打（见 Push）。
+      - name: Build
+        uses: https://github.com/docker/build-push-action@v7
+        with:
+          context: ${{ env.CONTEXT }}
+          file: ${{ env.DOCKERFILE }}
+          platforms: ${{ env.PLATFORMS }}
+          load: true
+          tags: ${{ steps.names.outputs.image }}:test-${{ github.run_id }}
+          # 不用 metadata-action 生成的 label（它的 labels 输入只能追加，去不掉默认的）：
+          # source/url 会把私有仓库地址带进公开镜像。只留提交 SHA。
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          # attestation 会在包页面多出 sha256:... 版本；需要时再开。
+          provenance: false
+          sbom: false
+
+      - name: Smoke test
+        env:
+          IMAGE: ${{ steps.names.outputs.image }}:test-${{ github.run_id }}
+          SMOKE: ${{ matrix.smoke }}
+        run: docker run --rm "$IMAGE" sh -euc "$SMOKE"
+
+      # 推送前一刻才取 JWT：它 1 小时过期，docker 推送时还会用它换 registry token。
+      - id: oidc
+        if: steps.names.outputs.publish == 'true'
+        uses: https://git.utlas.de/actions/oidc-token@v1.0.0
+        with:
+          audience: ${{ env.OIDC_AUDIENCE }}
+
+      - if: steps.names.outputs.publish == 'true'
+        uses: https://github.com/docker/login-action@v4
+        with:
+          registry: ${{ steps.names.outputs.registry }}
+          username: oidc
+          password: ${{ steps.oidc.outputs.token }}
+
+      # 推的就是上面测过的镜像，不再重新构建。依次推各个 tag（同时推会撞 forgejo#12061：
+      # 并发上传同一个 blob 偶发 500），失败的重推一次。
+      # 每个 tag 推送前一刻才从 test-<run_id> 打上：同一个提交的 main 和 tag 两次运行共用宿主机 daemon、
+      # 都有 sha-<7 位>，一边清理时会删掉另一边刚打的同名标签，所以重推前也重新打标签。
+      - name: Push
+        if: steps.names.outputs.publish == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          TEST: ${{ steps.names.outputs.image }}:test-${{ github.run_id }}
+          VERSION_TAG: ${{ steps.names.outputs.image }}:${{ steps.names.outputs.version }}
+        run: |
+          push() { docker tag "$TEST" "$1" && docker push -q "$1"; }
+          for t in $TAGS; do
+            if [[ $GITHUB_REF == refs/tags/* && $t == "$VERSION_TAG" ]] && docker buildx imagetools inspect "$t" >/dev/null 2>&1; then
+              echo "::notice::$t 已经存在，不覆盖：版本镜像发布后不变（要换内容就发新版本）"; continue
+            fi
+            push "$t" || { echo "::warning::推送 $t 失败，重推一次（forgejo#12061，或者并发的运行删了标签）"; sleep 5; push "$t"; }
+          done
+
+      # 镜像留在 runner 宿主机的 daemon 里，用完删掉标签（层缓存还在）。
+      - if: always()
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          TEST: ${{ steps.names.outputs.image }}:test-${{ github.run_id }}
+        run: docker image rm "$TEST" $TAGS >/dev/null 2>&1 || true

@@ -1,0 +1,184 @@
+---
+# 发版的前半段（Release PR 流程）。说明见 scenarios/release.md。
+#   1. 手动运行（Actions → release-prepare → Run workflow，在 main 上，填版本号）：
+#      在 CHANGELOG.md 里生成这个版本的章节（Changes 自动生成，Summary / Upgrade Notes 留 TODO），开 Release PR。
+#      同一个版本号再运行一次 = 按 main 的最新状态刷新 Changes，已经写好的 Summary / Upgrade Notes 保留。
+#   2. 人在 PR 里写 Summary / Upgrade Notes，合并 = 批准发版。
+#   3. 合并后（main 上 CHANGELOG.md 变了）tag job 校验并打 tag vX.Y.Z；tag 触发 release.yml、镜像、包的 workflow。
+#
+# 复制到 .forgejo/workflows/release-prepare.yml，同时复制：
+#   release.yml   → .forgejo/workflows/release.yml
+#   release.sh    → .forgejo/release.sh（chmod +x）
+#   cliff.toml    → 仓库根目录
+# 前提：发版 integration + 变量 RELEASE_OIDC_AUDIENCE（scenarios/credentials.md 的 C；actions 组织用 D）。
+# 一个仓库有多条发布线（builder/v1.2.0、image/v2.0.0……）：再加 .forgejo/release-lines，版本号填完整的 tag
+#   （builder/v1.3.0），这个文件不用改。见 scenarios/multi-line.md。
+# 用 JWT 推分支、开 PR、推 tag：自动 token 做的这些操作不会触发 PR 检查和 tag 的 workflow。
+name: release-prepare
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版本号，例如 v1.3.0、v1.3.0-rc.1；多条发布线时带线名，例如 builder/v1.3.0
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, '**/CHANGELOG.md']
+
+concurrency:
+  group: ${{ github.repository }}-release-prepare
+  cancel-in-progress: false
+
+env:
+  # renovate: datasource=github-releases depName=orhun/git-cliff extractVersion=^v(?<version>.+)$
+  GIT_CLIFF_VERSION: 2.14.2
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    enable-openid-connect: true
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: https://github.com/actions/checkout@v7
+        with:
+          fetch-depth: 0   # git-cliff 要完整历史和 tag
+          persist-credentials: false
+
+      # 版本号：格式 vX.Y.Z[-rc.N]、tag 不存在、大于现有所有版本 tag。
+      - name: Check ref and version
+        run: |
+          [[ $GITHUB_REF == refs/heads/main ]] || { echo "::error::在 main 上运行（现在是 $GITHUB_REF）"; exit 1; }
+          .forgejo/release.sh validate "$VERSION"
+
+      - name: Install git-cliff
+        run: .forgejo/release.sh install-cliff
+
+      - id: oidc
+        uses: https://git.utlas.de/actions/oidc-token@v1.0.0
+        with:
+          audience: ${{ vars.RELEASE_OIDC_AUDIENCE }}
+
+      - name: Update CHANGELOG.md and open the Release PR
+        env:
+          JWT: ${{ steps.oidc.outputs.token }}
+        run: |
+          host=${GITHUB_SERVER_URL#https://}
+          remote="https://oidc:$JWT@$host/$GITHUB_REPOSITORY.git"
+          branch=release/$VERSION
+          file=$(.forgejo/release.sh changelog "$VERSION")
+          # 重跑时 Release PR 已经存在：取出分支上的 CHANGELOG.md，保留人写的 Summary / Upgrade Notes。
+          old=$(git ls-remote "$remote" "refs/heads/$branch" | cut -f1)
+          if [ -n "$old" ]; then
+            git fetch -q "$remote" "refs/heads/$branch"
+            git show "FETCH_HEAD:$file" > "$RUNNER_TEMP/old.md" 2>/dev/null || true
+          fi
+          # 分支总是从 main 的最新提交重建：Release PR 只有这一个提交，不会和 main 冲突，也不会落后。
+          git switch -q -c "$branch"
+          .forgejo/release.sh upsert "$VERSION" HEAD "$RUNNER_TEMP/old.md"
+          git add "$file"
+          if git diff --cached --quiet; then
+            echo "::warning::main 上 $VERSION 的章节已经是最新，没有可以开的 Release PR。tag 没打的话看 main 上最近一次" \
+              "release-prepare 的 tag job 日志：配置问题修好后重跑那个 job；如果是章节没经过 Release PR 就进了 main，" \
+              "确认内容无误后手动推 tag $VERSION（release 照常发布），或者开 PR 删掉这个章节再运行 release-prepare。"
+            exit 0
+          fi
+          git -c user.name=actions-bot -c user.email="actions-bot@noreply.$host" commit -q -m "chore(release): $VERSION"
+          if [ -n "$old" ] && git diff --quiet "$old" HEAD; then
+            echo "$branch 已经是最新"
+          else
+            # 覆盖 bot 自己的分支；lease 保证运行期间没人往上推过（有的话失败，重跑即可，不会丢内容）。
+            git push -q --force-with-lease="refs/heads/$branch:$old" "$remote" "HEAD:refs/heads/$branch"
+          fi
+          git diff HEAD~ -- "$file"
+          body=$(sed -e "s|@V@|$VERSION|g" -e "s|@H@|${VERSION##*/}|g" -e "s|@F@|$file|g" <<'EOF'
+          合并这个 PR = 批准发布 **@V@**：合并后自动打 tag，接着跑 release、镜像、包的 workflow。
+
+          合并前：
+          1. 在 `@F@` 的 `## @H@` 里写 Summary 和 Upgrade Notes，替换掉 `TODO:` 行（没有升级事项写 `None.`）。可以直接在网页上编辑这个分支。
+          2. 看一遍 Changes。它是自动生成的，不要手改；要调整就先在 main 上改 `cliff.toml` 或 `.cliffignore`，再重跑 release-prepare。
+          3. main 又合进了提交时 PR 检查会失败：重跑 release-prepare（版本号还填 @V@），会刷新 Changes，保留已经写好的内容。
+
+          不发了：关闭 PR，删掉分支。
+          EOF
+          )
+          code=$(curl -sS -o /tmp/pr -w '%{http_code}' -H "Authorization: token $JWT" -H 'Content-Type: application/json' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls" \
+            -d "$(jq -n --arg h "$branch" --arg b "$GITHUB_REF_NAME" --arg t "chore(release): $VERSION" --arg body "$body" \
+                  '{head:$h, base:$b, title:$t, body:$body}')")
+          case $code in
+            201) echo "::notice::Release PR：$(jq -r .html_url /tmp/pr)" ;;
+            409) echo "::notice::Release PR 已存在，分支已更新" ;;
+            *) echo "::error::create PR: HTTP $code $(head -c 300 /tmp/pr)"; exit 1 ;;
+          esac
+
+  # Release PR 合并进 main 之后打 tag。最上面的版本章节已经有 tag 时直接跳过（改旧章节的推送）；
+  # 还没有 tag、但这次推送不是合并它的 Release PR 时失败（见 scenarios/release.md 的"常见情况"）。
+  tag:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    enable-openid-connect: true
+    steps:
+      - uses: https://github.com/actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: version
+        name: Find the version to tag
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          v=$(.forgejo/release.sh untagged "$BEFORE")
+          [ -n "$v" ] || { echo "最上面的版本章节已经有 tag，不用打"; exit 0; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      # 版本和提交一致：这个提交必须是合并 release/<版本> 这个 PR 产生的。直接推到 main 的章节不会被打 tag。
+      # 比较 head.label 而不是 head.ref：合并时删了分支，head.ref 会变成 refs/pull/N/head，label 仍是分支名。
+      - name: Check this commit merged the Release PR
+        if: steps.version.outputs.version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TOKEN: ${{ github.token }}
+        run: |
+          pr=$(curl -fsS -H "Authorization: token $TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pull") || pr='{}'
+          if [ "$(jq -r '.head.label // ""' <<<"$pr")" != "release/$VERSION" ] \
+             || [ "$(jq -r '.head.repo.full_name // ""' <<<"$pr")" != "$GITHUB_REPOSITORY" ] \
+             || [ "$(jq -r .merged <<<"$pr")" != true ]; then
+            echo "::error::CHANGELOG 最上面的 $VERSION 还没有 tag，但这个提交不是合并 release/$VERSION 的 PR 产生的，不打 tag。" \
+              "处理：确认章节内容无误后手动推 tag $VERSION（release 照常发布）；或者开 PR 删掉这个章节，再运行 release-prepare。"
+            exit 1
+          fi
+          echo "Release PR：$(jq -r .html_url <<<"$pr")"
+
+      # 合并前 main 又进了提交、PR 检查没来得及重跑时，在这里拦住：Changes 必须和 tag 实际包含的提交一致。
+      - name: Check CHANGELOG.md
+        if: steps.version.outputs.version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          .forgejo/release.sh validate "$VERSION"
+          .forgejo/release.sh install-cliff
+          .forgejo/release.sh check "$VERSION" HEAD
+
+      - id: oidc
+        if: steps.version.outputs.version
+        uses: https://git.utlas.de/actions/oidc-token@v1.0.0
+        with:
+          audience: ${{ vars.RELEASE_OIDC_AUDIENCE }}
+
+      - name: Push tag
+        if: steps.version.outputs.version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          JWT: ${{ steps.oidc.outputs.token }}
+        run: |
+          remote="https://oidc:$JWT@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY.git"
+          git tag "$VERSION" "$GITHUB_SHA"
+          git push -q "$remote" "refs/tags/$VERSION"
+          echo "::notice::已打 tag $VERSION（$GITHUB_SHA），release、镜像、包的 workflow 会接着跑"

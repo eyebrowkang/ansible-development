@@ -1,7 +1,7 @@
 # CI builder images
 
 Pre-baked toolchain images so CI jobs don't reinstall dependencies every run.
-Built and pushed by [`../../.forgejo/workflows/build-image.yml`](../../.forgejo/workflows/build-image.yml).
+Built and pushed by [`../../.forgejo/workflows/image.yml`](../../.forgejo/workflows/image.yml).
 
 | Image | Dockerfile | Used by | Contents |
 |-------|-----------|---------|----------|
@@ -18,12 +18,10 @@ Host-mode is the alternative. See `../../docs/ci-overview.md`.
 
 ## Tags
 
-`build-image.yml` computes tags with `docker/metadata-action`, then builds + pushes with plain
-`docker build` / `docker push` — **not** `docker/build-push-action`/buildx, whose OCI manifest this
-Forgejo registry rejects. Each push to `main` tags:
+`image.yml` builds each image into the runner's Docker daemon, smoke-tests it, then pushes that same
+image. A push to `main` that changes the Dockerfiles or the workflow tags:
 
 - `latest` (moving)
-- `main` (the branch)
 - `sha-<short>` — **immutable**; pin this in your roles' `builder_tag`: a moving `:latest`
   changes under the same commit, and goes stale on a runner with `force_pull: false`. The Dockerfiles pin their base
   images by `@sha256` digest (+ a fixed `uv python` patch), so the same `sha-<short>` rebuilds
@@ -34,22 +32,21 @@ to `<host>/<owner>/ansible-builder[-vagrant]`.
 
 ## Releasing a versioned image
 
-`build-image.yml` produces the moving `latest`/`main` + immutable `sha-<short>` on every push to
-`main` (dev). For a stable, readable tag to pin in roles, cut a **versioned release** on its own
-cadence — push a `builder/v*` git tag (independent of the scaffold's own version):
+A push to `main` gives the moving `latest` + immutable `sha-<short>` (dev). For a stable, readable
+tag to pin in `builder_tag`, release a version on the images' own cadence, through a Release PR:
 
-```bash
-git tag builder/v1.0.0 && git push origin builder/v1.0.0
-```
+1. Dispatch `test-template` with the candidate's `sha-<short>` as `builder_tag`.
+2. Actions → **release-prepare** → Run workflow with `builder/v1.5.0`.
+3. In the PR it opens, write Summary and Upgrade Notes in [`CHANGELOG.md`](CHANGELOG.md), then merge.
 
-`release-image.yml` then builds + pushes `v1.0.0` (immutable) + `sha-<short>`. Pin `v1.0.0` in
-roles' `builder_tag`. Bump to `builder/v1.1.0` etc. when the toolchain changes.
+The merge is tagged `builder/v1.5.0`; `image.yml` pushes `v1.5.0` (never overwritten) + `sha-<short>`,
+and `release.yml` creates the Forgejo release. Then set `v1.5.0` as `builder_tag`.
 
 ## Forgejo settings
 
-- The workflow sets `permissions: packages: write`.
-- `secrets.REGISTRY_TOKEN` — **optional**; only needed if the instance's actions token
-  (`GITHUB_TOKEN`) can't write packages. Use a PAT with `package:write`.
+- `vars.PUBLISH_OIDC_AUDIENCE` (user-level) — audience of the integration that pushes packages. No
+  registry secret is stored. The integration accepts `main` and version tags only, so other branches
+  and PRs build and test without pushing.
 
 ## Build locally
 
