@@ -2,6 +2,32 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.11.0
+
+### Summary
+
+工具链升到 ansible-core 2.22，collection 也开始测声明的最低版本：
+
+- **ansible-core 2.21 → 2.22**：`requires-python` 相应改成 `>=3.13`。默认 Python 仍是 3.14：3.15 上 PyYAML 还没有带 libyaml 的包，`ansible-test sanity` 会跳过 yamllint。
+- **`min_ansible_version` 的允许范围改成 2.18–2.22**，默认值仍是 2.21.0。2.17 不支持 Python 3.13，新版 molecule 也不再支持它。
+- **collection 有 floor job 了**：声明的最低版本（`meta/runtime.yml`）低于工具链时，CI 用那个版本再跑一遍 `default` 场景，推 main 和手动触发时跑。以前只有 role 有。声明的就是 2.22 时不生成，role 也一样。
+
+### Upgrade Notes
+
+需要 builder `v1.5.1`。已生成的仓库执行 `uvx copier update --trust --defaults -d builder_tag=v1.5.1`（只用 GitHub CI 的仓库不带 `-d`），再 `uv lock --upgrade`，把 `uv.lock` 一起提交。从 v1.10.0 或更早的版本升级，先看 v1.10.1 的说明。
+
+- **声明的最低版本是 2.17 的仓库**：先把 `min_ansible_version`（和 `meta/` 里的声明）提到 2.18.0 以上，否则 `copier update` 会拒绝。
+- **`tests/sanity/ignore-2.21.txt`**：`ansible-test` 只读和自己版本对应的文件，有这个文件的 collection 要改名成 `ignore-2.22.txt`，不然原来忽略的检查会重新报错。
+- **改过 `molecule` workflow 的 docker job 名字**：新的 `docker-floor` 写的是 `needs: docker`，改成你自己的 job 名。
+- **声明 2.21 的仓库也会多一个 floor job**，因为工具链变成了 2.22。不想多跑就把声明提到 2.22.0，使用者也要跟着升级。
+- **`pyproject.toml` 里改过 `description`**：可能和 `requires-python` 那一行冲突，保留自己的描述，`requires-python` 取 `>=3.13`。
+
+### Changes
+
+#### Features
+
+- **templates**: Ansible-core 2.22, and a floor job for collections (#80) (5fdcabcc) — **BREAKING**
+
 ## v1.10.1
 
 ### Summary
