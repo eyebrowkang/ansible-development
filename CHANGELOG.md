@@ -2,6 +2,41 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.10.1
+
+### Summary
+
+一批小修，不改变生成内容的结构：
+
+- **GitHub 模板跟上 Forgejo 模板**：每个 job 都有超时（molecule 45 分钟，其余 15 分钟），`ci.yml` 的 token 只读，checkout 不再把 token 留在 `.git/config`。Forgejo 模板的 checkout 也一样。
+- **PR 的检查只跑一次**：以前 PR 分支每推一次，push 和 pull_request 各跑一遍。现在只在推 main、PR 和手动触发时跑，没开 PR 的分支不再自动跑。
+- **collection 的 Forgejo 发版失败后可以直接重跑**：改用 `forgejo-release`，附件传完之前 release 是草稿，不会留下缺附件的公开 release。
+- **纯 Forgejo collection 的 README 写从 Git 安装**，不再写 Galaxy 上没有的包。
+- **`AGENTS.md`、`CLAUDE.md`、`renovate.json` 不进 collection 的构建产物**。
+- arm64 场景的 Debian 云镜像换成 20261217-2695。
+
+`scripts/setup-repo.sh` 现在把 GitHub 仓库的默认 token 设成只读，要写权限的 workflow 自己声明。
+
+### Upgrade Notes
+
+已生成的仓库执行 `uvx copier update --trust --defaults -d builder_tag=v1.5.1`（只用 GitHub CI 的仓库不带 `-d`），再 `uv lock --upgrade`，把 `uv.lock` 一起提交。可能遇到的冲突，每处只会出现一次：
+
+- **README 的安装示例**：保留自己写的那几行。
+- **`galaxy.yml` 的 `build_ignore`**：不会冲突，但以前手动加过的 `AGENTS.md`、`CLAUDE.md`、`renovate.json` 会重复，删掉一份。
+- **改过 workflow 的 checkout 或 arm64 场景 `platforms` 的仓库**：两边都要留，自己的设置保留，再加上 `persist-credentials: false` 或换成新的镜像地址和 SHA512。
+- **改过 `ci.yml` 触发条件的仓库**：保留自己的。
+
+### Changes
+
+#### Bug Fixes
+
+- **templates**: Checkouts leave no token in .git/config (#75) (f1e1af38)
+- **templates**: GitHub workflows, collection release, README and Renovate fixes (#77) (9c50051c)
+
+#### Build and CI
+
+- **images**: Python 3.14.11, plus 3.15.3 for ansible-core 2.22 (#76) (df6938f9)
+
 ## v1.10.0
 
 ### Summary
