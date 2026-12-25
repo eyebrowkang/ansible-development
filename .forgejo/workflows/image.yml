@@ -48,11 +48,11 @@ jobs:
         include:
           - name: ansible-builder
             dockerfile: images/builder/Dockerfile
-            smoke: uv --version && docker --version && python3.14 --version && python3.9 --version && node --version &&
+            smoke: uv --version && docker --version && python3.15 --version && python3.14 --version && python3.9 --version && node --version &&
               git --version && jq --version && make --version && shellcheck --version
           - name: ansible-builder-vagrant
             dockerfile: images/builder/Dockerfile.vagrant
-            smoke: uv --version && docker --version && python3.14 --version && python3.9 --version && node --version &&
+            smoke: uv --version && docker --version && python3.15 --version && python3.14 --version && python3.9 --version && node --version &&
               vagrant --version && vagrant plugin list | grep -q vagrant-libvirt && qemu-system-x86_64 --version && virsh --version &&
               dnsmasq --version && iptables --version && tini --version
     env:
