@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.5.1
+
+### Summary
+
+- **Python 3.14.6 → 3.14.11**。3.9.25 已经是 3.9 的最后一版，不变。
+- **新增 Python 3.15.3**，为 ansible-core 2.22 准备：它的目标范围是 3.9–3.15。ansible-core 2.21 不认识 3.15，会忽略它，行为不变。
+
+### Upgrade Notes
+
+`copier update` 时带上 `-d builder_tag=v1.5.1`，它不会自己改。仓库的默认 Python（`.python-version`）仍是 3.14。
+
+### Changes
+
+#### Build and CI
+
+- **images**: Python 3.14.11, plus 3.15.3 for ansible-core 2.22 (#76) (df6938f9)
+
 ## v1.5.0
 
 ### Summary
