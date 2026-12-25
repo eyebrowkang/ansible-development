@@ -16,6 +16,9 @@ on:
     paths: ['images/builder/Dockerfile*', .forgejo/workflows/image.yml]
   workflow_dispatch:
 
+# 失败时发邮件给触发的人（用 JWT 推 tag 时是建 integration 的账户）。
+enable-email-notifications: true
+
 # 同一个 ref 的运行排队，不并发：连续推两次 main 时，旧构建不会晚于新构建推送、把 latest 盖回去。
 # 不同 ref（main 和 tag）照常并行，它们同时推送靠下面 Push 步骤的重推兜底。
 concurrency:
@@ -105,6 +108,7 @@ jobs:
           file: ${{ env.DOCKERFILE }}
           platforms: ${{ env.PLATFORMS }}
           load: true
+          pull: true
           tags: ${{ steps.names.outputs.image }}:test-${{ github.run_id }}
           # 不用 metadata-action 生成的 label（它的 labels 输入只能追加，去不掉默认的）：
           # source/url 会把私有仓库地址带进公开镜像。只留提交 SHA。

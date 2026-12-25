@@ -42,6 +42,7 @@ jobs:
     # Container job; the Forgejo runner's automounted docker.sock (DooD) lets molecule
     # create the instance on the host daemon. systemd config lives in molecule.yml.
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 45
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
@@ -66,6 +67,7 @@ jobs:
     # clobber each other's containers (OCI setns exec failed / UNREACHABLE). `needs` serializes.
     needs: docker
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 45
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:

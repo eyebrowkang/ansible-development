@@ -66,6 +66,7 @@ jobs:
     # Resolve the newest released builder image (latest `builder/v*` tag) so every
     # container job below uses the current immutable version — no hardcoded BUILDER_TAG.
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     outputs:
       builder: ${{ steps.r.outputs.builder }}
       vagrant: ${{ steps.r.outputs.vagrant }}
@@ -89,6 +90,7 @@ jobs:
     # automation) at least once — NOT the full product. role_name has no default.
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     strategy:
@@ -163,6 +165,7 @@ jobs:
     # _src_path. fetch-depth:0 so copier can resolve both the base ref and HEAD.
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -229,6 +232,7 @@ jobs:
     # pure-forgejo collection (galaxy.yml links on forgejo_url).
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     strategy:
@@ -305,6 +309,7 @@ jobs:
     # as an existing collection with plugins of its own does.
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     strategy:
@@ -386,6 +391,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -460,6 +466,7 @@ jobs:
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -511,6 +518,7 @@ jobs:
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: resolve-image
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
@@ -563,6 +571,7 @@ jobs:
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     needs: [resolve-image, smoke-role]
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:

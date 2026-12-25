@@ -106,7 +106,7 @@ changes() {
 }
 
 upsert() {
-  local v=$1 ref=${2:-HEAD} from=${3:-} chg head= tmp
+  local v=$1 ref=${2:-HEAD} from=${3:-} chg head="" tmp
   no_crlf
   chg=$(changes "$v" "$ref")
   [ -n "$chg" ] || die "$PREFIX$v：上一个版本之后没有可以列出的提交"

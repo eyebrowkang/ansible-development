@@ -5,6 +5,7 @@ on: [push, pull_request]
 jobs:
   lint:
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 15
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:

@@ -9,6 +9,7 @@ defaults:
 jobs:
   lint:
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 15
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
@@ -22,6 +23,7 @@ jobs:
 
   sanity:
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 15
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
@@ -35,6 +37,7 @@ jobs:
 
   units:
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 15
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:

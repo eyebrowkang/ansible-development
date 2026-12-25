@@ -8,9 +8,13 @@ on:
   push:
     tags: ['v*', '*/v*']   # vX.Y.Z；多条发布线（.forgejo/release-lines）时还有 <线名>/vX.Y.Z
 
+# 失败时发邮件给触发的人（用 JWT 推 tag 时是建 integration 的账户）。
+enable-email-notifications: true
+
 jobs:
   release:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: https://github.com/actions/checkout@v7
         with:

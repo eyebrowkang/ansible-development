@@ -27,6 +27,9 @@ on:
     branches: [main]
     paths: [CHANGELOG.md, '**/CHANGELOG.md']
 
+# 失败时发邮件给触发的人（用 JWT 推 tag 时是建 integration 的账户）。见 scenarios/other.md 的"通知"。
+enable-email-notifications: true
+
 concurrency:
   group: ${{ github.repository }}-release-prepare
   cancel-in-progress: false

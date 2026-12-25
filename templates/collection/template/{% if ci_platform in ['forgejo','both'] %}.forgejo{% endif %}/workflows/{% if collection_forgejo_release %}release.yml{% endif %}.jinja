@@ -9,9 +9,13 @@ on:
     tags:
       - 'v[0-9]*'
 
+# Mail whoever pushed the tag when the release fails; nobody is watching a tag run.
+enable-email-notifications: true
+
 jobs:
   release:
     runs-on: {{ forgejo_runner_label }}
+    timeout-minutes: 15
     container:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
 {% raw %}
