@@ -53,6 +53,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - run: uv sync --locked
       - name: Molecule (example role, docker)
         run: uv run molecule test
@@ -83,6 +84,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - name: Start libvirt daemons
         run: |
           virtlogd -d

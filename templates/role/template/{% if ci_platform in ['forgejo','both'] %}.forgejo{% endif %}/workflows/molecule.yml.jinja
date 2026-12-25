@@ -47,6 +47,8 @@ jobs:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: uv sync --locked
       - name: Molecule (docker)
         run: uv run molecule test
@@ -72,6 +74,8 @@ jobs:
       image: {{ builder_registry }}/ansible-builder:{{ builder_tag }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Run the docker scenario on the declared ansible-core floor
         run: |
           min="$(grep min_ansible_version meta/main.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
@@ -113,6 +117,8 @@ jobs:
       # configured privileged (the same privileged DooD runner). See docs/ci-overview.md.
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Start libvirt daemons
         # Run libvirtd under tini's subreaper mode so the qemu libvirt daemonizes gets reaped
         # — act's container PID 1 (`tail`) never reaps zombies, so otherwise `vagrant destroy`

@@ -72,6 +72,8 @@ jobs:
       vagrant: ${{ steps.r.outputs.vagrant }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - id: r
         run: |
           reg="${{ vars.BUILDER_REGISTRY }}"
@@ -127,6 +129,8 @@ jobs:
             shellcheck: false
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (${{ matrix.name }})
@@ -172,6 +176,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Pick base ref to generate from
@@ -262,6 +267,8 @@ jobs:
             scenario: default
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       # The collection's .ansible-lint.jinja is the shared one plus its var-naming skip.
       - name: Collection .ansible-lint starts with the shared one
         if: matrix.name == 'defaults'
@@ -324,6 +331,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Pick base ref to generate from
@@ -396,6 +404,8 @@ jobs:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (defaults)
@@ -432,6 +442,8 @@ jobs:
       # be configured privileged with /dev/kvm for the vagrant track.
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Start libvirt daemons
         # libvirtd under tini's subreaper mode so daemonized qemu gets reaped (else destroy
         # hangs). tini + relaxed qemu.conf are baked into the vagrant image (>= v1.2.0).
@@ -471,6 +483,8 @@ jobs:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate collection
@@ -523,6 +537,8 @@ jobs:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate collection (with plugins)
@@ -576,6 +592,8 @@ jobs:
       image: ${{ needs.resolve-image.outputs.builder }}
     steps:
       - uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (2.19.0 floor)

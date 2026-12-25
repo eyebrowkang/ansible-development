@@ -16,6 +16,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - run: uv sync --locked
       - run: uv run ansible-galaxy collection install -r extensions/molecule/{% if include_docker %}default{% else %}vagrant{% endif %}/collections.yml
       - run: uv run yamllint .
@@ -30,6 +31,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - run: uv sync --locked
       - name: ansible-test sanity
         run: uv run ansible-test sanity --venv --color
@@ -44,6 +46,7 @@ jobs:
       - uses: https://github.com/actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - run: uv sync --locked
       - name: ansible-test units
         run: uv run ansible-test units --venv --color

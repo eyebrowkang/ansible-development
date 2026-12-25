@@ -24,6 +24,7 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Verify immutable release input
         run: |
           git config --global --add safe.directory "$(pwd)"
