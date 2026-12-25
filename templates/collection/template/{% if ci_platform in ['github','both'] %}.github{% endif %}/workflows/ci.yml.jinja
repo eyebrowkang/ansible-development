@@ -76,4 +76,36 @@ jobs:
       - name: Destroy
         if: always()
         run: uv run molecule destroy
+{% if floor_job %}
+
+  molecule-floor:
+    # The default scenario on the DECLARED minimum ansible-core (meta/runtime.yml
+    # requires_ansible), not just the toolchain's. main/dispatch only, to keep PRs fast.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: lint
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Run the default scenario on the declared ansible-core floor
+        run: |
+          min="$(grep requires_ansible meta/runtime.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+          echo "Declared floor: ansible-core==${min}"
+          # Python 3.13: the one version every floor from 2.18 to 2.22 runs on.
+          uv venv .venv-floor --python 3.13
+          uv pip install -p .venv-floor "ansible-core==${min}" "molecule>=26,<27" "docker>=7"
+          # molecule shells out to ansible-config/ansible-galaxy, so the floor venv must be on PATH.
+          export PATH="$PWD/.venv-floor/bin:$PATH"
+          ansible --version | head -1
+          molecule test
+      - name: Destroy
+        if: always()
+        run: |
+          export PATH="$PWD/.venv-floor/bin:$PATH"
+          molecule destroy || true
+{% endif %}
 {% endif %}

@@ -2,7 +2,7 @@
 name = "{{ namespace }}-{{ collection_name }}"
 version = "0"
 description = {{ collection_description | tojson }}
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = []
 
 # A collection is not a distributable wheel — don't build/install this dir.
@@ -15,7 +15,7 @@ package = false
 # molecule-plugins[vagrant] on top of `dev` via include-group.
 [dependency-groups]
 dev = [
-    "ansible-core>=2.21,<2.22",
+    "ansible-core>=2.22,<2.23",
     "molecule>=26,<27",
 {% if include_docker %}    "docker>=7",
 {% endif %}    "ansible-lint>=26,<27",

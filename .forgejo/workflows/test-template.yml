@@ -250,8 +250,8 @@ jobs:
           - name: vagrant-only
             data: -d ci_platform=both -d include_docker=false -d include_vagrant=true -d min_ansible_version=2.19.0 -d include_arm64=true
             scenario: vagrant
-          - name: forgejo          # + the by-hand molecule workflow with both scenario inputs + the arm64 scenario
-            data: -d ci_platform=forgejo -d forgejo_url=https://git.example.org -d forgejo_runner_label=example-runner -d "forgejo_vagrant_runner_labels=[example-runner, kvm]" -d forgejo_molecule_trigger=dispatch -d include_arm64=true
+          - name: forgejo          # + the by-hand molecule workflow with both scenario inputs + the arm64 scenario + the toolchain's own version as the floor (no floor job)
+            data: -d ci_platform=forgejo -d forgejo_url=https://git.example.org -d forgejo_runner_label=example-runner -d "forgejo_vagrant_runner_labels=[example-runner, kvm]" -d forgejo_molecule_trigger=dispatch -d include_arm64=true -d min_ansible_version=2.22.0
             scenario: default
           - name: adversarial      # quotes/colons in free-text — locks the | tojson escaping invariant
             data: "-d ci_platform=both -d 'author=a:b \"c\"' -d 'collection_description=a \"b\": c'"
@@ -514,6 +514,16 @@ jobs:
       - name: Molecule (example role)
         working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
         run: uv run molecule test
+      - name: Molecule on the declared ansible-core floor
+        # The generated docker-floor job's steps, on this collection's default floor.
+        working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
+        run: |
+          min="$(grep requires_ansible meta/runtime.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+          uv venv .venv-floor --python 3.13
+          uv pip install -p .venv-floor "ansible-core==${min}" "molecule>=26,<27" "docker>=7"
+          export PATH="$PWD/.venv-floor/bin:$PATH"
+          ansible --version | head -1
+          molecule test
       - name: No copy of the collection under ANSIBLE_HOME
         # With prerun on, molecule installs the collection into ~/.ansible/collections, and
         # that copy goes stale (#20).
@@ -574,9 +584,9 @@ jobs:
 
   smoke-role-floor:
     # R6: prove the generated role actually runs on its DECLARED minimum ansible-core
-    # (meta/main.yml min_ansible_version), not just the 2.21 dev toolchain it's pinned to.
-    # Generated with a 2.19.0 floor (the default is the toolchain's own 2.21.0), so the floor
-    # venv really runs an older ansible-core.
+    # (meta/main.yml min_ansible_version), not just the dev toolchain it's pinned to.
+    # Generated with a 2.18.0 floor, the lowest copier.yml accepts (without the default
+    # community.general 14.x, which needs 2.19).
     # Build a separate venv pinned to that floor and run the full docker molecule sequence —
     # catches a role that uses a feature newer than the floor it claims. Gated to main/dispatch
     # (an extra toolchain install + a molecule run). The docker scenario is the same create.yml
@@ -596,8 +606,8 @@ jobs:
           persist-credentials: false
       - name: Install scaffold toolchain (copier)
         run: uv sync
-      - name: Generate role (2.19.0 floor)
-        run: uv run copier copy --defaults --vcs-ref=HEAD -d role_name=testrole -d min_ansible_version=2.19.0 . "${{ runner.temp }}/eyebrowkang.testrole"
+      - name: Generate role (2.18.0 floor)
+        run: uv run copier copy --defaults --vcs-ref=HEAD -d role_name=testrole -d min_ansible_version=2.18.0 -d galaxy_collections='[]' . "${{ runner.temp }}/eyebrowkang.testrole"
       - name: git init the generated role
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
         run: |
@@ -609,9 +619,9 @@ jobs:
         run: |
           min="$(grep min_ansible_version meta/main.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
           echo "Declared floor: ansible-core==${min}"
-          # Pin the venv to Python 3.12: ansible-core floors below 2.18 don't run on Python 3.13+,
-          # and 3.12 is compatible with every floor 2.16-2.21 (mirrors the generated floor job).
-          uv venv .venv-floor --python 3.12
+          # Python 3.13: the one version every floor from 2.18 to 2.22 runs on (mirrors the
+          # generated floor job).
+          uv venv .venv-floor --python 3.13
           uv pip install -p .venv-floor "ansible-core==${min}" "molecule>=26,<27" "docker>=7"
           # molecule shells out to ansible-config/ansible-galaxy, so the floor venv must be on PATH.
           export PATH="$PWD/.venv-floor/bin:$PATH"

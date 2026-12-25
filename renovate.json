@@ -104,7 +104,7 @@
       "semanticCommitScope": "templates"
     },
     {
-      "description": "Raising ansible-core moves the images' Pythons, .python-version and copier.yml's min_ansible_version check with it (CLAUDE.md); open the PR from the Dependency Dashboard when that's planned",
+      "description": "Raising ansible-core moves the images' Pythons and copier.yml's min_ansible_version check and floor_job with it (CLAUDE.md); open the PR from the Dependency Dashboard when that's planned",
       "matchDepNames": ["ansible-core"],
       "matchUpdateTypes": ["major", "minor"],
       "dependencyDashboardApproval": true

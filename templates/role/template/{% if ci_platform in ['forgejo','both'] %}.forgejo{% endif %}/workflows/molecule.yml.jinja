@@ -55,6 +55,7 @@ jobs:
       - name: Destroy
         if: always()
         run: uv run molecule destroy
+{% if floor_job %}
 
   docker-floor:
     # Floor test: run the docker scenario on the role's DECLARED minimum ansible-core
@@ -80,10 +81,8 @@ jobs:
         run: |
           min="$(grep min_ansible_version meta/main.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
           echo "Declared floor: ansible-core==${min}"
-          # Pin the venv to Python 3.12: ansible-core floors below 2.18 don't run on the repo's
-          # default Python 3.14, and 3.12 is compatible with every floor 2.16-2.21. (The floor
-          # itself must be >= the docker harness's requirement — community.docker 5.x needs 2.17.)
-          uv venv .venv-floor --python 3.12
+          # Python 3.13: the one version every floor from 2.18 to 2.22 runs on.
+          uv venv .venv-floor --python 3.13
           uv pip install -p .venv-floor "ansible-core==${min}" "molecule>=26,<27" "docker>=7"
           # molecule shells out to ansible-config/ansible-galaxy, so the floor venv must be on PATH.
           export PATH="$PWD/.venv-floor/bin:$PATH"
@@ -94,6 +93,7 @@ jobs:
         run: |
           export PATH="$PWD/.venv-floor/bin:$PATH"
           molecule destroy || true
+{% endif %}
 {% endif %}
 {% if include_docker and include_vagrant %}
 
