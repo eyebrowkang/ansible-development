@@ -328,7 +328,7 @@ forgejo_url:
 
 forgejo_runner_label:
   type: str
-  help: "runs-on label of the Forgejo runner for the container jobs (lint, docker molecule, release); the vagrant job has its own labels (forgejo_vagrant_runner_labels)"
+  help: "runs-on label of the Forgejo runner for the container jobs (lint, docker molecule, a collection's release); the vagrant job has its own labels (forgejo_vagrant_runner_labels), and a role's release workflows always use ubuntu-24.04"
   default: "ubuntu-24.04"
   when: "{{ ci_platform in ['forgejo', 'both'] }}"
   validator: >-

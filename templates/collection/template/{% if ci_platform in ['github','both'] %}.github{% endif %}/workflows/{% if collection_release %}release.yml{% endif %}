@@ -17,11 +17,13 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Verify immutable release input
         run: |

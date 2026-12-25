@@ -30,7 +30,7 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `release_automation` | （仅 `ci_platform` 含 github 时问）生成 GitHub release 自动化：release-please + 语义化 PR 标题检查 + Galaxy 导入 |
 | `forgejo_release` | （仅 `ci_platform` 含 forgejo 时问，纯 forgejo 默认开）用 Release PR 发版：release-prepare 开 PR（Changes 由 git-cliff 生成），人写 Summary / Upgrade Notes 并合并 → 自动打 `vX.Y.Z` tag → 建 Forgejo release。要给仓库建一条 integration，见「Forgejo Release PR」 |
 | `forgejo_url` | （仅 `ci_platform` 含 forgejo 时问）Forgejo 实例地址，如 `https://git.example.com`；`builder_registry` 的默认值由它的主机名推出 |
-| `forgejo_runner_label` | （同上）Forgejo 容器 job（lint、docker molecule、release）的 `runs-on` label，默认 `ubuntu-24.04` |
+| `forgejo_runner_label` | （同上）Forgejo 容器 job（lint、docker molecule、collection 的 release）的 `runs-on` label，默认 `ubuntu-24.04`；role 的发版 workflow 固定用 `ubuntu-24.04` |
 | `forgejo_vagrant_runner_labels` | （`ci_platform` 含 forgejo 且开了 `include_vagrant` 时问）vagrant job 的 `runs-on` label 列表（YAML 列表），默认 `[ubuntu-24.04, privileged]`；那台 runner 要配置成 privileged 并能用 `/dev/kvm` |
 | `forgejo_molecule_trigger` | （同上）Forgejo 的 `molecule.yml` 何时运行：`push`（默认，推送 main 时和手动）或 `dispatch`（只手动，运行时勾选要跑的场景，每个场景一个布尔输入）。molecule 跑得久、自托管 runner 没有隔离时选 `dispatch`；已有仓库用 `uvx copier update --trust --defaults -d forgejo_molecule_trigger=dispatch` 切换 |
 | `builder_registry` | Forgejo builder 镜像所在 registry |
@@ -88,7 +88,7 @@ scripts/setup-repo.sh <owner>/ansible-role-x \
   "lint,molecule-docker (debian12),molecule-docker (ubuntu2404),pr-title"
 ```
 
-它设置：squash-only 合并（PR 标题作 commit message）+ 合并后自动删分支、Actions token 读写且可建 PR（release-please 需要）、`main-protection` ruleset（必需 PR + 必需检查、禁 force-push/删分支、repo admin 留紧急 bypass）。随后按需配 secrets：`GALAXY_API_KEY`、`AUTOMATION_TOKEN`。
+它设置：squash-only 合并（PR 标题作 commit message）+ 合并后自动删分支、Actions token 默认只读（`release.yml` 自己用 `permissions` 要写权限）、可建 PR（release-please 需要）、`main-protection` ruleset（必需 PR + 必需检查、禁 force-push/删分支、repo admin 留紧急 bypass）。随后按需配 secrets：`GALAXY_API_KEY`、`AUTOMATION_TOKEN`。
 
 > 仅 GitHub（`gh` + GitHub rulesets API）。`include_docker=false` 的 vagrant-only role 在 GitHub 上没有 molecule job，必需检查传 `"lint,pr-title"`。Forgejo 的分支保护是另一套 API，本脚本未覆盖。
 

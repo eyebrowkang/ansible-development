@@ -65,11 +65,12 @@
     },
     {
       "customType": "regex",
-      "description": "The Pythons uv installs into the builder images: the newest and the oldest ansible-core targets",
+      "description": "The Pythons uv installs into the builder images: the ends of ansible-core's target range, and the repos' default",
       "managerFilePatterns": ["/^images/builder/Dockerfile[^/]*$/"],
       "matchStrings": [
         "uv python install (?<currentValue>\\d+\\.\\d+\\.\\d+)",
-        "uv python install \\S+ (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "uv python install \\S+ (?<currentValue>\\d+\\.\\d+\\.\\d+)",
+        "uv python install \\S+ \\S+ (?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "python",
       "datasourceTemplate": "python-version"
@@ -113,6 +114,12 @@
       "matchDepNames": ["python"],
       "matchUpdateTypes": ["major", "minor"],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The images' Pythons: look up patches apart from minors, or the lookup only returns the newest minor, which the next rule drops",
+      "matchFileNames": ["images/**"],
+      "matchDepNames": ["python"],
+      "separateMinorPatch": true
     },
     {
       "description": "The images' Pythons are the two ends of ansible-core's target range and move with it by hand; Renovate brings patches only",

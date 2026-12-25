@@ -5,7 +5,7 @@ Generate a new role into the workspace:
 ```bash
 copier copy https://git.utlas.de/eyebrowkang/ansible-development.git roles/<namespace>.<name>
 # local scaffold-dev testing only (records a non-portable _src_path: .):
-uv run copier copy . roles/<namespace>.<name>
+uv run copier copy --vcs-ref=HEAD . roles/<namespace>.<name>
 ```
 
 You'll be asked for `role_name`, `namespace`, CI platform, whether to include the
@@ -15,7 +15,7 @@ Update an existing role when this template improves:
 
 ```bash
 cd roles/<namespace>.<name>
-uvx copier update --trust
+uvx copier update --trust --defaults
 ```
 
 ## What a generated role gets

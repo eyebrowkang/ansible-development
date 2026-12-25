@@ -1,6 +1,11 @@
 ---
 name: lint
-on: [push, pull_request]
+# A pull request runs once (not also as a push of its branch).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 defaults:
   run:

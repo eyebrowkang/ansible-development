@@ -17,7 +17,11 @@
 ## Installing
 
 ```bash
+{% if ci_platform == 'forgejo' %}
+ansible-galaxy collection install git+{{ forgejo_url }}/{{ namespace }}/ansible-collection-{{ collection_name }}.git,v0.1.0
+{% else %}
 ansible-galaxy collection install {{ namespace }}.{{ collection_name }}
+{% endif %}
 ```
 
 ## Development and testing

@@ -47,7 +47,6 @@ next update.
 | `.python-version`            | `role/template/.python-version`                                          | `collection/template/.python-version`                                                    |
 | `molecule/create.yml`        | `role/template/molecule/{…default…}/create.yml`                          | `collection/template/extensions/molecule/{…default…}/create.yml`                         |
 | `molecule/destroy.yml`       | `role/template/molecule/{…default…}/destroy.yml`                         | `collection/template/extensions/molecule/{…default…}/destroy.yml`                        |
-
 | `molecule/arm64/create.yml`  | `role/template/molecule/{…arm64…}/create.yml`                            | `collection/template/extensions/molecule/{…arm64…}/create.yml`                           |
 | `molecule/arm64/destroy.yml` | `role/template/molecule/{…arm64…}/destroy.yml`                           | `collection/template/extensions/molecule/{…arm64…}/destroy.yml`                          |
 

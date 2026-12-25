@@ -133,7 +133,7 @@ collection 自带的维护脚本（生成 checksum 表、检查文档等）放�
   2. 在该提交上 `git tag v0.3.0 && git push origin v0.3.0`；
   3. workflow 检出**这个 tag 本身**并校验（`v` + SemVer、去掉 `v` 后与 `galaxy.yml` 版本一致、HEAD 恰为该 tag），`ansible-galaxy collection build` 后发布——**tag 不可变**：不回写分支、不移动 tag：
      - **GitHub**（`.github/workflows/release.yml`）：`ansible-galaxy collection publish` 发到 Galaxy + 建 GitHub release（需 `GALAXY_API_KEY` secret）。
-     - **Forgejo**（`.forgejo/workflows/release.yml`，builder 镜像内）：调 Forgejo API 建 release 并附 tarball 和 `SHA256SUMS`，release body 取该版本 changelog 的 `release_summary`（不发 Galaxy，自托管线；用自动注入的 `GITHUB_TOKEN`，无需额外 secret）。
+     - **Forgejo**（`.forgejo/workflows/release.yml`，builder 镜像内）：用 `forgejo-release` 建 release 并附 tarball 和 `SHA256SUMS`（附件传完之前是草稿，失败后直接重跑即可），release body 取该版本 changelog 的 `release_summary`（不发 Galaxy，自托管线；用自动注入的 `GITHUB_TOKEN`，无需额外 secret）。
 - v1.9.0 及以前的模板用裸 tag（`0.3.0`）。升级后从下一个版本起用 `v`，旧 tag 保留，依赖方升级到新版本时才改 `version:`。README 里从 git 安装的示例（`…collection-x.git,v0.3.0`、`version: v0.3.0`）和检查它的单测，在发第一个 `v` 版本时一起改。
 - `make changelog` = `antsibull-changelog release`（本地折叠 fragments）。`changelogs/config.yaml` 存在时，`make sanity` 会跑 `ansible-test` 的 `changelog` 测试校验 fragments 与 `changelog.yaml`。
 - `both` 平台默认只开 GitHub 那条（`collection_forgejo_release` 默认关）以免双发布——与 role 的 `release_automation`/`forgejo_release` 一致。

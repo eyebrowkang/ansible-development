@@ -1,6 +1,6 @@
 # Ansible development
 
-个人的 Ansible 开发工具箱（meta-repo）：用 **copier 模板**生成自包含的 Ansible **role 或 collection**（`kind` 开关），用 **uv** 管理工具链，用 **molecule** 双轨测试（Docker + Vagrant/libvirt），并为 **GitHub Actions** 与自托管 **Forgejo Actions** 提供开箱即用的 CI、**Renovate** 依赖更新，以及可选的 release 自动化（GitHub release-please / Forgejo Release PR；collection 走 antsibull-changelog）。
+个人的 Ansible 开发工具箱（meta-repo）：用 **copier 模板**生成自包含的 Ansible **role 或 collection**（`kind` 开关），用 **uv** 管理工具链，用 **molecule** 双轨测试（Docker + Vagrant/libvirt），并为 **GitHub Actions** 与自托管 **Forgejo Actions** 提供开箱即用的 CI，依赖版本由本仓库的 **Renovate** 统一升级，以及可选的 release 自动化（GitHub release-please / Forgejo Release PR；collection 走 antsibull-changelog）。
 
 > 旧的 conda 版脚手架已归档在 git tag `archive/conda-scaffold-v0`。
 
@@ -73,6 +73,9 @@ make lint
 1. Actions → **release-prepare** → Run workflow，填完整的 tag（`v1.10.0` 或 `builder/v1.5.0`）。
 2. 在自动开出的 Release PR 里编辑 CHANGELOG，写 `Summary` 和 `Upgrade Notes`；`Changes` 由 git-cliff 生成，不手改。
 3. 合并。tag 自动打上，`release.yml` 建 Forgejo release；`builder/v*` 还会让 `image.yml` 推送镜像 `vX.Y.Z`。
+
+发脚手架版本前，运行 `scripts/bump-arm64-image.sh` 把 arm64 场景的云镜像换成最新构建（Renovate 管不了它：URL 和 SHA512 要一起改），
+再在一个开了 `include_arm64` 的 role 里跑 `make test-arm64`。
 
 日常推 main 时，`images/builder/` 变了才构建镜像，推 `latest` 和 `sha-<7 位>`。发 builder 版本前，先用这个 `sha-<7 位>`
 作为 `builder_tag` 手动跑一遍 `test-template`。依赖新镜像特性的脚手架版本，要等对应的 `builder/v*` 发布**之后**再发。

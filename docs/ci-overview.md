@@ -11,6 +11,8 @@ docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 F
 
 > **driver 说明**：docker 场景用 molecule **内置 `default`（delegated）driver** + 自写 `create.yml`/`destroy.yml`（`community.docker`），不依赖 molecule-plugins，兼容 ansible-core 2.21。vagrant 场景用 `molecule-plugins[vagrant]`，由脚手架自测的 `smoke-role-vagrant` job 持续把关，详见 [molecule-plugins.md](molecule-plugins.md)。
 
+生成的 lint 在推 main 和 PR 时各跑一次；没开 PR 的分支不会自动跑，需要时手动触发。
+
 ## DooD（你的 runner）
 
 你的 Forgejo runner 配置是 `docker_host: automount` + `privileged: true`：每个 job 起一个 privileged 容器，并把宿主 docker socket 挂进去。于是：
@@ -43,7 +45,7 @@ docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 F
 
 ⚠ **特权/设备只能来自 runner 配置,不能写在 job 里**:Forgejo 的 `container.options` 只认 `--volume`/`--tmpfs`/`--hostname`/`--memory`,**不认 `--privileged`/`--init`/`--device`**(之前 `--init` 没生效正是因此)。所以 `/dev/kvm` + 特权必须由那台 **privileged 的 runner**（默认 label `[ubuntu-24.04, privileged]`）(config 级)提供。契合「每个 job 都在 Docker 里、不污染宿主」的 runner 哲学。
 
-⚠ **Forgejo 会忽略 `permissions`**（[与 GitHub Actions 的差异](https://forgejo.org/docs/latest/user/actions/github-actions/#known-list-of-differences)）：自动 token 的权限由 Forgejo 决定，写了也不生效，反而让人误以为权限受了限制。所以 `.forgejo/` 下的 workflow 都不写 `permissions`；`.github/` 下的照常写。
+⚠ **Forgejo 会忽略 `permissions`**（[与 GitHub Actions 的差异](https://forgejo.org/docs/latest/user/actions/github-actions/#known-list-of-differences)）：自动 token 的权限由 Forgejo 决定，写了也不生效，反而让人误以为权限受了限制。所以 `.forgejo/` 下的 workflow 都不写 `permissions`；`.github/` 下的都写：CI 只读，发版的 workflow 才要写权限。
 
 ⚠ **systemd 测试容器会清空宿主机的 binfmt 注册**：privileged 容器里的 `systemd-binfmt.service` 启动时清掉整个内核的注册，同一台机器上正在跑的多架构模拟构建会突然报 `Failed to exec`（golden-image 在 2026-12-24 撞上过，本机复现）。模板的 `create.yml` 把这个 unit 屏蔽了；自己写 `create.yml` 或手动起 systemd 容器时也要加 `-v /dev/null:/etc/systemd/system/systemd-binfmt.service:ro`。
 

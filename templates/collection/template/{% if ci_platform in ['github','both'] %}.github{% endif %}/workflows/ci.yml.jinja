@@ -1,6 +1,14 @@
 ---
 name: CI
-on: [push, pull_request]
+# A pull request runs once (not also as a push of its branch).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -11,10 +19,12 @@ defaults:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - run: uv run ansible-galaxy collection install -r extensions/molecule/{% if include_docker %}default{% else %}vagrant{% endif %}/collections.yml
@@ -23,10 +33,12 @@ jobs:
 
   sanity:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - name: ansible-test sanity
@@ -35,10 +47,12 @@ jobs:
 
   units:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - name: ansible-test units
@@ -48,11 +62,13 @@ jobs:
 
   molecule:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: lint
     steps:
       - uses: actions/checkout@v7
         with:
           path: ansible_collections/{{ namespace }}/{{ collection_name }}
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - name: Molecule (example role, docker)

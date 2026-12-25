@@ -42,41 +42,32 @@ jobs:
           uv run ansible-galaxy collection build --output-path dist
           cd dist && sha256sum -- *.tar.gz > SHA256SUMS
 
-      - name: Create the Forgejo release + upload the tarball and SHA256SUMS
+      - name: Release notes
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          case $version in *-*) prerelease=true ;; *) prerelease=false ;; esac
-          # Use the release_summary from the changelog (may be non-English) as the
-          # release body; fall back to a short pointer if it can't be read.
-          body="$(uv run python -c '
+          # The changelog's release_summary (may be non-English) is the release body; without
+          # one, a short pointer.
+          uv run python - "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md" <<'EOF'
           import sys
+          from pathlib import Path
 
           import yaml
 
           version = sys.argv[1]
-          with open("changelogs/changelog.yaml", encoding="utf-8") as changelog:
-              data = yaml.safe_load(changelog)
+          changelog = Path("changelogs/changelog.yaml")
+          data = yaml.safe_load(changelog.read_text(encoding="utf-8")) if changelog.exists() else {}
+          changes = data.get("releases", {}).get(version, {}).get("changes", {})
+          print(changes.get("release_summary") or f"Released v{version}. See CHANGELOG.md.")
+          EOF
+          cat "$RUNNER_TEMP/notes.md"
 
-          print(
-              data.get("releases", {})
-              .get(version, {})
-              .get("changes", {})
-              .get("release_summary", "")
-          )
-          ' "$version" 2>/dev/null || true)"
-          [ -n "$body" ] || body="已发布 ${GITHUB_REF_NAME},详见 CHANGELOG.md。"
-          rel_id="$(jq -n --arg tag "$GITHUB_REF_NAME" --arg body "$body" --argjson pre "$prerelease" \
-              '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: $pre}' \
-            | curl -fsSL -X POST \
-                "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases" \
-                -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-                -H "Content-Type: application/json" --data @- \
-            | jq -r '.id')"
-          [ -n "$rel_id" ] && [ "$rel_id" != null ] || { echo "::error::release creation returned no id"; exit 1; }
-          for f in dist/*.tar.gz dist/SHA256SUMS; do
-            curl -fsSL -X POST \
-              "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?name=$(basename "$f")" \
-              -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-              -F "attachment=@$f"
-          done
+      # The release stays a draft until every file is attached, so a failure never leaves a
+      # public release without them. override: a re-run replaces the release instead of
+      # failing because it exists; the tag stays where it is.
+      - uses: https://code.forgejo.org/actions/forgejo-release@v2
+        with:
+          direction: upload
+          override: true
+          release-dir: dist
+          release-notes-file: ${{ runner.temp }}/notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
 {% endraw %}

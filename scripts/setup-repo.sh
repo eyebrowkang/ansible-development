@@ -3,7 +3,8 @@
 # repo generated from this scaffold. Run it once per repo, AFTER the first CI run
 # (GitHub matches required-check contexts by name, so they must already exist):
 #   - squash-only merges, commit title = PR title, auto-delete merged branches
-#   - Actions token read-write + allowed to create PRs (release-please needs it)
+#   - Actions token read-only by default (release.yml asks for the write access it needs)
+#     + allowed to create PRs (release-please needs it)
 #   - "main-protection" ruleset: PR required, required status checks,
 #     no force-push / branch deletion; repo admin keeps an emergency bypass
 #
@@ -34,9 +35,9 @@ gh api -X PATCH "repos/$REPO" \
   -F squash_merge_commit_message=PR_BODY \
   -F delete_branch_on_merge=true >/dev/null
 
-echo ">> $REPO: Actions workflow token = read-write, may create PRs"
+echo ">> $REPO: Actions workflow token = read-only by default, may create PRs"
 gh api -X PUT "repos/$REPO/actions/permissions/workflow" \
-  -F default_workflow_permissions=write \
+  -F default_workflow_permissions=read \
   -F can_approve_pull_request_reviews=true >/dev/null
 
 echo ">> $REPO: ruleset 'main-protection' (required checks: $CHECKS)"
