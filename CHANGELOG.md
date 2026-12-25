@@ -2,6 +2,70 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.10.0
+
+### Summary
+
+和 [ci-playbook](https://git.utlas.de/eyebrowkang/ci-playbook) 的做法统一，主要影响发版和 CI：
+
+- **collection 的 tag 改成 `vX.Y.Z`**，和其他仓库一样；`galaxy.yml` 里还是 `X.Y.Z`（Galaxy 只接受这种）。release 除了 tarball 还附 `SHA256SUMS`，`v1.0.0-rc.1` 这类 tag 标成预发布。
+- **Forgejo role 改用 Release PR 发版**：手动运行 `release-prepare`，在自动开出的 PR 里写说明，合并后自动打 tag、建 release。原来的 `.release-notes/` 和回写 `CHANGELOG.md` 的步骤去掉了。
+- **collection 的测试镜像只写一处**：根目录的 `.env.yml` 里有 `TEST_IMAGE`，每个 docker 场景写 `image: ${TEST_IMAGE}`。以前 `copier update` 只会升级示例场景里的第一个 digest，其余的一直停在旧版本。
+- **每个 job 都有超时**：lint、sanity、units、release 15 分钟，molecule 45 分钟。以前没写，卡住的 job 要等到 runner 默认的 3 小时才停。
+- **发版失败时发邮件**给推 tag 的人（`enable-email-notifications`，要求实例开了 `ENABLE_NOTIFY_MAIL`）。
+- **docker 场景不再影响宿主机的 QEMU 模拟**：特权容器里的 `systemd-binfmt` 启动时会清掉整台主机的 binfmt 注册，同一台 runner 上别的仓库正在构建的 arm64 镜像会报 `Failed to exec method`。现在在 `create.yml` 里屏蔽了它。
+
+脚手架自己也改用 Release PR 发版，builder 镜像是单独的一条发布线（`builder/vX.Y.Z`，说明在 `images/builder/CHANGELOG.md`）。
+
+### Upgrade Notes
+
+已生成的仓库执行 `uvx copier update --trust --defaults -d builder_tag=v1.5.0`，再 `uv lock --upgrade`，把 `uv.lock` 一起提交。
+
+**collection**
+
+- 自己加的 docker 场景也改成 `image: ${TEST_IMAGE}`，不要再留一份 digest。改过 `extensions/molecule/default/molecule.yml` 的 `platforms` 的话，这里会冲突一次：保留自己的 platform，只把 `image` 换掉。
+- 下一个版本起 tag 带 `v`（`git tag v0.13.0`），release workflow 只认 `v` 开头的 tag。旧 tag 保留，不用重打。README 里从 git 安装的示例和检查它的单测，在发下一个版本时一起改。
+- 依赖方升级到带 `v` 的版本时，`requirements.yml` 里 `type: git` 的 `version:` 写 `v0.13.0`。
+
+**Forgejo role**：每个仓库先建一条发版用的 integration、设变量 `RELEASE_OIDC_AUDIENCE`、给 `v*` 加标签保护，步骤见 `docs/creating-a-role.md`。`.release-notes/`、`scripts/render-git-cliff-notes.sh` 会被删掉；旧版本的说明已经在 `CHANGELOG.md` 里。
+
+自己加过 job 的 workflow，给那些 job 也补上 `timeout-minutes`。
+
+### Changes
+
+#### Features
+
+- **templates**: Collections tag vX.Y.Z and attach SHA256SUMS; Forgejo roles release through a Release PR (b1dde6be) — **BREAKING**
+- **templates**: The collection's docker scenarios take their image from .env.yml (3ee7643e)
+- **templates**: Time limits on every job, mail when a release fails (#72) (3f4597e1)
+
+#### Bug Fixes
+
+- **templates**: The role release workflow commits CHANGELOG.md as actions-bot (dd549620)
+- **templates**: The systemd test containers leave the host's binfmt registrations alone (9a34ed2a)
+
+#### Documentation
+
+- **claude**: Wait on Forgejo CI with fj-wait, not a hand-written loop (63f018e8)
+- **claude**: Exit 3 is normal when no workflow's paths match (0b8cf774)
+- Trim project instructions to fit the 32 KiB budget (0c897276)
+
+#### Dependencies
+
+- **deps**: Lock file maintenance (4bf827db)
+- **deps**: Lock file maintenance (#70) (5c1e9b25)
+
+#### Build and CI
+
+- **release**: Commit CHANGELOG.md as actions-bot (bad8e03d)
+- Release through Release PRs, push the builder images with OIDC (577d7ec5)
+- Name the image jobs after the image (185ea4f9)
+
+#### Other
+
+- **templates**: Update geerlingguy/docker-debian13-ansible:latest docker digest to 19bf6c5 (cbe352d5)
+- **templates**: Update geerlingguy/docker-debian13-ansible:latest docker digest to 8c2ffbd (#68) (45a782be)
+
 ## [1.9.0] - 2026-12-07
 
 ### Summary
@@ -922,5 +986,3 @@ the ansible_collections/<ns>/<name> checkout-path trick.
 #### Tests
 
 - Cover collections + role release toggle
-
-
