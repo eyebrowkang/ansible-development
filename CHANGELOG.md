@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.13.0
+
+### Summary
+
+**`make lint` 会检查 role 的任务里设置的变量有没有带 role 前缀**。任务级 `vars` 会被 playbook 里同名的 `register` 或 `set_fact` 盖掉：role 里用了 `started`、`lines` 这样的短名字，撞上了不会报错，role 的行为却变了。`ansible-lint` 自带的 `var-naming` 查不到这种情况，所以模板带上了自己的规则 `role-var-prefix`（`.config/ansible-lint-rules/`）：
+
+- 检查 `tasks/`、`handlers/` 里用 `vars`、`register`、`set_fact` 设置的变量。
+- collection 要求 `<collection>_<role>_` 前缀，独立 role 要求 `<role>_`，前面可以加下划线。
+- `defaults/` 和 `vars/` 里的变量不查。
+
+### Upgrade Notes
+
+已生成的仓库执行 `uvx copier update --trust --defaults`，再 `uv lock --upgrade`，把 `uv.lock` 一起提交。从 v1.11.0 或更早的版本升级，先看 v1.11.1 的说明。
+
+- **升级后先跑 `make lint`**：报 `role-var-prefix` 的变量，在同一个 PR 里改名。改之前确认带前缀的新名字没有被 role 的其他变量占用。确实要例外的任务写 `# noqa: role-var-prefix`。
+- **collection 用 `<role>_` 做前缀的**：不要跳过 `var-naming[no-role-prefix]`，新规则就按 `<role>_` 检查。
+- **自己的 `.ansible-lint` 里已经有 `rulesdir` 或 `enable_list` 的**：和模板新加的合并成一份，YAML 里不能有重复的键。
+
+### Changes
+
+#### Features
+
+- **templates**: Lint checks that the variables a role's tasks set carry its prefix (#91) (ce8fcd31)
+
+#### Build and CI
+
+- The self-test doesn't need Galaxy (#90) (f8103b68)
+
 ## v1.12.0
 
 ### Summary
