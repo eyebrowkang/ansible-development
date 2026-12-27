@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.12.0
+
+### Summary
+
+**同一个 docker 场景可以拆成几个 job 并行跑**：给每个 job 设不同的环境变量 `TEST_INSTANCE_SUFFIX`（如 `-part1`），`create.yml` 把它加到容器名后面，几个 job 就不会互相删容器。inventory 里仍是 platform 的名字；不设这个变量，行为和以前一样。用法见 [docs/ci-overview.md](docs/ci-overview.md)，里面也写了并行的 systemd 容器会用完宿主机 inotify 实例的问题。
+
+### Upgrade Notes
+
+已生成的仓库执行 `uvx copier update --trust --defaults`，再 `uv lock --upgrade`，把 `uv.lock` 一起提交。从 v1.11.0 或更早的版本升级，先看 v1.11.1 的说明。
+
+- **改过 `create.yml`、`destroy.yml` 的仓库可能冲突**：保留自己的改动，再确认容器名和 `address` 都带上了后缀，`destroy.yml` 按 `address` 删容器。
+- **其他场景复制了一份 `create.yml`、`destroy.yml`、`collections.yml` 的仓库**：模板只更新 `default` 和 `vagrant` 场景。建议改成引用：`molecule.yml` 里写 `create: ../default/create.yml`，`collections.yml` 用符号链接。
+
+### Changes
+
+#### Features
+
+- **templates**: Parallel jobs of one scenario keep their containers apart (#87) (b2b9f8af)
+
 ## v1.11.1
 
 ### Summary
