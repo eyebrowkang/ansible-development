@@ -30,6 +30,7 @@ on:
       - pyproject.toml
       - uv.lock
       - .forgejo/workflows/test-template.yml
+      - .forgejo/self-test-collections.yml
   pull_request:
     paths:
       - templates/**
@@ -42,6 +43,7 @@ on:
       - pyproject.toml
       - uv.lock
       - .forgejo/workflows/test-template.yml
+      - .forgejo/self-test-collections.yml
   workflow_dispatch:
     inputs:
       builder_tag:
@@ -123,7 +125,7 @@ jobs:
             data: "-d 'author=a:b \"c\"' -d 'role_description=a \"b\": c'"
             scenario: default
             shellcheck: false
-          - name: collections      # runtime dependencies, from Galaxy (with the collection matrix's `collections`, the only jobs that need it up)
+          - name: collections      # runtime dependencies: meta/main.yml + every scenario's collections.yml
             data: "-d 'galaxy_collections=[{name: community.general, version: \">=14,<15\"}, ansible.posix]' -d include_arm64=true"
             scenario: default
             shellcheck: false
@@ -148,9 +150,14 @@ jobs:
       - name: Install role toolchain
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
         run: uv sync
-      - name: Install Galaxy collections
+      - name: Install the runtime dependencies from their git tags
+        if: matrix.name == 'collections'
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
-        run: uv run ansible-galaxy collection install -r molecule/${{ matrix.scenario }}/collections.yml
+        run: uv run ansible-galaxy collection install -r "${{ github.workspace }}/.forgejo/self-test-collections.yml"
+      # --offline: fail rather than ask Galaxy. Only a repo with runtime dependencies needs it up.
+      - name: Install the scenario's collections
+        working-directory: ${{ runner.temp }}/eyebrowkang.testrole
+        run: uv run ansible-galaxy collection install --offline -r molecule/${{ matrix.scenario }}/collections.yml
       - name: yamllint
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
         run: uv run yamllint .
@@ -263,7 +270,7 @@ jobs:
           - name: unit-tests       # include_unit_tests alone: the units wiring (Make target, CI jobs, tests/unit/.gitkeep) without the example plugins
             data: -d ci_platform=both -d include_unit_tests=true
             scenario: default
-          - name: collections      # runtime dependencies, from Galaxy: galaxy.yml + every scenario's collections.yml
+          - name: collections      # runtime dependencies: galaxy.yml + every scenario's collections.yml
             data: "-d ci_platform=both -d 'collection_dependencies={community.general: \">=14,<15\"}' -d include_vagrant=true -d include_arm64=true"
             scenario: default
           - name: release          # both release tracks: github (Galaxy publish) + forgejo + antsibull changelogs/ (yamllints both release.yml; changelog sanity runs in smoke-collection)
@@ -295,9 +302,14 @@ jobs:
       - name: Install collection toolchain
         working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
         run: uv sync
-      - name: Install Galaxy collections
+      - name: Install the runtime dependencies from their git tags
+        if: matrix.name == 'collections'
         working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
-        run: uv run ansible-galaxy collection install -r extensions/molecule/${{ matrix.scenario }}/collections.yml
+        run: uv run ansible-galaxy collection install -r "${{ github.workspace }}/.forgejo/self-test-collections.yml"
+      # --offline: fail rather than ask Galaxy. Only a repo with runtime dependencies needs it up.
+      - name: Install the scenario's collections
+        working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
+        run: uv run ansible-galaxy collection install --offline -r extensions/molecule/${{ matrix.scenario }}/collections.yml
       - name: yamllint
         working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
         run: uv run yamllint .

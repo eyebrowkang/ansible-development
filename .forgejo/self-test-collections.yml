@@ -1,0 +1,15 @@
+---
+# What test-template.yml installs before the `collections` cases' own dependencies. A generated
+# repo names its runtime dependencies by version range, and only Galaxy can resolve a range. Once a
+# release inside the range is installed, nothing asks Galaxy: the self-test runs while it's down.
+# The cases' ranges (matrix data in test-template.yml) move with a new major here.
+collections:
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: 14.1.0
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: 2.2.2
