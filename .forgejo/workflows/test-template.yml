@@ -22,6 +22,7 @@ on:
     paths:
       - templates/**
       - copier.yml
+      - .forgejo/self-test-prefix.*
       - .forgejo/release.sh                    # the role template links to these release files
       - .forgejo/workflows/release-prepare.yml
       - .forgejo/workflows/release.yml
@@ -35,6 +36,7 @@ on:
     paths:
       - templates/**
       - copier.yml
+      - .forgejo/self-test-prefix.*
       - .forgejo/release.sh                    # the role template links to these release files
       - .forgejo/workflows/release-prepare.yml
       - .forgejo/workflows/release.yml
@@ -164,6 +166,10 @@ jobs:
       - name: ansible-lint
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
         run: uv run ansible-lint
+      - name: The prefix rule reports what it should
+        if: matrix.name == 'defaults'
+        working-directory: ${{ runner.temp }}/eyebrowkang.testrole
+        run: '"${{ github.workspace }}/.forgejo/self-test-prefix.sh" tasks testrole_'
       - name: shellcheck rendered templates
         if: ${{ matrix.shellcheck }}
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
@@ -316,6 +322,10 @@ jobs:
       - name: ansible-lint
         working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
         run: uv run ansible-lint
+      - name: The prefix rule reports what it should
+        if: matrix.name == 'defaults'
+        working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
+        run: '"${{ github.workspace }}/.forgejo/self-test-prefix.sh" roles/example/tasks testcoll_example_'
 
       # The wiring alone, with no tests yet: tests/unit/ exists, so ansible-test skips
       # rather than failing.

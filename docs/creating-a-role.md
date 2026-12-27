@@ -151,4 +151,4 @@ role 复杂后，建议把 `tasks/main.yml` 按阶段拆分、用 `include_tasks
 约定（非强制——模板只给一个占位 `main.yml`，怎么拆由你定）：
 
 - 阶段文件职责单一：`validate` / `install` / `configure` / `service` / `upgrade` …
-- 对外变量用 `<role_name>_` 前缀（ansible-lint `var-naming` 的 production 要求）；内部计算的中间变量用 `_<role_name>_` 前缀。
+- 对外变量用 `<role_name>_` 前缀（ansible-lint `var-naming` 的 production 要求）；内部计算的中间变量用 `_<role_name>_` 前缀。任务里用 `vars`、`register`、`set_fact` 设置的变量也一样，由脚手架自己的规则 `role-var-prefix`（`.config/ansible-lint-rules/`）检查：任务级 `vars` 会被 playbook 里同名的 `register` 或 `set_fact` 盖掉，短名字撞上了不会报错，role 的行为却变了。确实要例外时，在任务上写 `# noqa: role-var-prefix`。

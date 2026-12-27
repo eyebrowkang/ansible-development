@@ -1,0 +1,1 @@
+../../../../_shared/ansible-lint-rules/role_var_prefix.py

@@ -8,6 +8,13 @@ exclude_paths:
   # ansible-test writes junit/coverage artefacts here; they otherwise trip a local
   # `make lint` run that follows `make sanity`/`units`.
   - tests/output/
+
+# The scaffold's own rule: the variables a role's tasks set carry the role's prefix.
+rulesdir:
+  - .config/ansible-lint-rules
+use_default_rules: true
+enable_list:
+  - role-var-prefix
 {% set _v = min_ansible_version.split('.') | map('int') | list %}{% if _v > [2, 19, 0] %}
 
 # ansible-lint's meta-runtime rule (meta/runtime.yml's requires_ansible) only knows
@@ -20,5 +27,5 @@ skip_list:
   # The rule wants each role's variables prefixed with the bare role name, but variables
   # share one namespace across collections: they're prefixed <collection>_<role>_
   # ({{ collection_name }}_<role>_*).
-  # Skipping it checks no prefix at all: keep to the convention by hand.
+  # role-var-prefix checks that for what the tasks set; in defaults/ and vars/, keep to it by hand.
   - var-naming[no-role-prefix]

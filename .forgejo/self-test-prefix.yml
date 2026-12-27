@@ -1,0 +1,55 @@
+---
+# Tasks for test-template.yml: role-var-prefix must report exactly the bad_* names. PREFIX_ becomes
+# the role's prefix.
+- name: Variables with the prefix
+  ansible.builtin.command: "true"
+  vars:
+    PREFIX_one: 1
+    _PREFIX_two: 2
+    ansible_become: false
+  register: PREFIX_result
+  changed_when: PREFIX_result.rc != PREFIX_one - 1
+
+- name: A task's own vars
+  ansible.builtin.debug:
+    msg: "{{ bad_vars }}"
+  vars:
+    bad_vars: 1
+
+- name: A registered result
+  ansible.builtin.command: "true"
+  register: bad_register
+  changed_when: false
+
+- name: A fact
+  ansible.builtin.set_fact:
+    PREFIX_fact: 1
+    bad_fact: 1
+    cacheable: false
+
+- name: Vars of a block, and tasks inside it
+  vars:
+    bad_block: 1
+  block:
+    - name: Inside
+      ansible.builtin.debug:
+        msg: "{{ _bad_inside }}"
+      vars:
+        _bad_inside: 1
+  rescue:
+    - name: In the rescue
+      ansible.builtin.command: "true"
+      register: bad_rescue
+      changed_when: false
+
+- name: Another role's variables are its own
+  ansible.builtin.include_role:
+    name: other
+  vars:
+    other_name: 1
+
+- name: An exception
+  ansible.builtin.debug: # noqa: role-var-prefix
+    msg: "{{ shared_name }}"
+  vars:
+    shared_name: 1

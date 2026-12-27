@@ -8,3 +8,10 @@ exclude_paths:
   # ansible-test writes junit/coverage artefacts here; they otherwise trip a local
   # `make lint` run that follows `make sanity`/`units`.
   - tests/output/
+
+# The scaffold's own rule: the variables a role's tasks set carry the role's prefix.
+rulesdir:
+  - .config/ansible-lint-rules
+use_default_rules: true
+enable_list:
+  - role-var-prefix
