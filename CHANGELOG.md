@@ -2,6 +2,41 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.11.1
+
+### Summary
+
+一批修复：
+
+- **Galaxy 停机时测试照常能跑**：molecule 自己用的 collection（`community.docker` 和它的依赖、`community.vagrant`）改从 GitHub 的 git tag 安装，固定到测试过的版本。`make test-vm` 会先装好 vagrant 场景的 `collections.yml`，molecule 就不再去 Galaxy 找驱动要的 collection。
+- **新仓库默认不带运行依赖**：`galaxy_collections`、`collection_dependencies` 原来默认是 `community.general`，示例 role 用不到。需要的仓库自己填。
+- **Forgejo role 发版时，令牌不再出现在命令行参数里**（`release-prepare.yml`）：以前同一台 runner 上的其他进程能看到换取 JWT 用的请求令牌和 JWT 本身。
+
+### Upgrade Notes
+
+已生成的仓库执行 `uvx copier update --trust --defaults`，再 `uv lock --upgrade`，把 `uv.lock` 一起提交。builder 镜像不变。用 `forgejo_release` 的 role 建议尽快升级。
+
+- **运行依赖不会变**：已有仓库的答案记录在 `.copier-answers.yml` 里，update 会沿用。
+- **自己改过 molecule 的 `collections.yml` 的仓库会冲突**（比如已经手动换成 git tag），只会出现这一次：模板列出的 collection 取模板一侧；自己加的条目保留，包括写成 git tag 的运行依赖。
+- **自己的 `renovate.json` 里跟踪这几个 collection 的规则要删掉**（`community.docker`、`community.library_inventory_filtering`、`community.vagrant`）：以后由模板升级，两边都改就会冲突。自己加的条目可以继续跟踪。
+- **`Makefile` 的 `test-vm` 前面加过自己的 target**：可能冲突，自己的 target 保留；`test-vm` 要有先安装 `collections.yml` 的那一行。
+- 依赖方的 `requirements.yml` 要把仓库 URL 写在 `name` 里。写成 `name: 命名空间.名字` 加 `source:` 时，换成带 `v` 的 tag 后 `ansible-galaxy` 会崩溃，见 [docs/creating-a-collection.md](docs/creating-a-collection.md)。
+
+### Changes
+
+#### Bug Fixes
+
+- **templates**: Keep the tests running when Galaxy is down (#84) (7d2f36e4)
+- **templates**: Oidc-token v1.0.1 keeps the request token out of curl's arguments (#83) (acc42d8e)
+
+#### Documentation
+
+- **collection**: Consumers put the git URL in name, or a v tag crashes ansible-galaxy (#85) (5d6d6d50)
+
+#### Build and CI
+
+- Keep the JWT out of arguments, never overwrite a published builder image (#82) (51666ec3)
+
 ## v1.11.0
 
 ### Summary
