@@ -29,7 +29,7 @@
 
     - name: Destroy molecule instance(s)
       community.docker.docker_container:
-        name: "{{ item.instance }}"
+        name: "{{ item.address }}"
         state: absent
         force_kill: true
       loop: "{{ molecule_instance_conf }}"

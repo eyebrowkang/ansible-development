@@ -6,7 +6,9 @@
   tasks:
     - name: Create molecule instance(s)
       community.docker.docker_container:
-        name: "{{ item.name }}"
+        # TEST_INSTANCE_SUFFIX tells the containers of parallel runs on one Docker daemon
+        # apart. The inventory keeps the platform's name.
+        name: "{{ item.name }}{{ lookup('env', 'TEST_INSTANCE_SUFFIX') }}"
         image: "{{ item.image }}"
         command: "{{ omit if (item.systemd | default(false)) else 'sleep infinity' }}"
         state: started
@@ -35,7 +37,7 @@
         instance_conf: >-
           {{ instance_conf | default([]) + [{
               'instance': item.name,
-              'address': item.name,
+              'address': item.name ~ lookup('env', 'TEST_INSTANCE_SUFFIX'),
               'user': 'root',
               'connection': 'community.docker.docker',
           }] }}
