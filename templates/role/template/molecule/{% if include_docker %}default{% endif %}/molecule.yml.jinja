@@ -1,8 +1,8 @@
 ---
 # Docker scenario — fast; runs on GitHub public runners and on Forgejo.
 # Uses molecule's built-in "default" (delegated) driver + our own create/destroy
-# playbooks driving community.docker. This avoids molecule-plugins[docker], whose
-# create playbook is incompatible with ansible-core 2.21 (data-tagging changes).
+# playbooks driving community.docker: no molecule-plugins, and the scenario itself decides
+# how instances are created (systemd, sysctls).
 dependency:
   name: galaxy   # auto-installs molecule/default/collections.yml (scenario-absolute path)
 

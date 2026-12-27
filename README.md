@@ -21,7 +21,9 @@
 - [uv](https://docs.astral.sh/uv/)（取代 conda/miniforge）
 - Docker（docker 测试轨）
 - `make`
-- VM 测试轨（Arch Linux）：`qemu-full`、`vagrant`、`libvirt`、`virt-manager`、`dnsmasq`、`nftables`，以及 `vagrant plugin install vagrant-libvirt`
+- VM 测试轨，按发行版安装，再运行 `vagrant plugin install vagrant-libvirt`：
+  - Debian 13：`qemu-system-x86`、`qemu-utils`、`libvirt-daemon-system`、`libvirt-clients`、`vagrant`；编译 `libvirt-python` 要 `libvirt-dev`、`pkg-config`、`gcc`
+  - Arch Linux：`qemu-full`、`vagrant`、`libvirt`、`virt-manager`、`dnsmasq`、`nftables`
 
 ## 快速开始
 
@@ -92,6 +94,7 @@ make lint
 - [docs/creating-a-role.md](docs/creating-a-role.md)——copier copy / update 流程、GitHub release-please 与 Forgejo Release PR、tasks/ 拆分约定
 - [docs/creating-a-collection.md](docs/creating-a-collection.md)——生成 collection、sanity + molecule 测试
 - [docs/ci-overview.md](docs/ci-overview.md)——GitHub vs Forgejo、DooD、builder 镜像
+- [docs/molecule-testing.md](docs/molecule-testing.md)——生成的场景测了什么，怎么扩展（多场景、多发行版、负向测试、最低版本）
 - [docs/molecule-plugins.md](docs/molecule-plugins.md)——docker 场景为什么不用 molecule-plugins，vagrant 场景怎么用它
 
 ## Thanks

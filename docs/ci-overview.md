@@ -9,7 +9,7 @@
 
 docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 Forgejo。
 
-> **driver 说明**：docker 场景用 molecule **内置 `default`（delegated）driver** + 自写 `create.yml`/`destroy.yml`（`community.docker`），不依赖 molecule-plugins，兼容 ansible-core 2.21。vagrant 场景用 `molecule-plugins[vagrant]`，由脚手架自测的 `smoke-role-vagrant` job 持续把关，详见 [molecule-plugins.md](molecule-plugins.md)。
+> **driver 说明**：docker 场景用 molecule **内置 `default`（delegated）driver** + 自写 `create.yml`/`destroy.yml`（`community.docker`），不依赖 molecule-plugins。vagrant 场景用 `molecule-plugins[vagrant]`，由脚手架自测的 `smoke-role-vagrant` job 持续把关，详见 [molecule-plugins.md](molecule-plugins.md)。
 
 生成的 lint 在推 main 和 PR 时各跑一次；没开 PR 的分支不会自动跑，需要时手动触发。
 

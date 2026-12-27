@@ -12,7 +12,7 @@ dependencies = []
 package = false
 
 # Tooling for the scaffold itself: the copier generator.
-# Run `uvx copier copy templates/role roles/<name>` or `uv run copier ...`.
+# Run `uv run copier copy <this repo> <dest>`; see README.md.
 [dependency-groups]
 dev = [
     "copier>=9.15,<10",

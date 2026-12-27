@@ -126,7 +126,7 @@ jobs:
       # 推送前一刻才取 JWT：它 1 小时过期，docker 推送时还会用它换 registry token。
       - id: oidc
         if: steps.names.outputs.publish == 'true'
-        uses: https://git.utlas.de/actions/oidc-token@v1.0.0
+        uses: https://git.utlas.de/actions/oidc-token@v1.0.1
         with:
           audience: ${{ env.OIDC_AUDIENCE }}
 

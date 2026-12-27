@@ -62,7 +62,7 @@ jobs:
         run: .forgejo/release.sh install-cliff
 
       - id: oidc
-        uses: https://git.utlas.de/actions/oidc-token@v1.0.0
+        uses: https://git.utlas.de/actions/oidc-token@v1.0.1
         with:
           audience: ${{ vars.RELEASE_OIDC_AUDIENCE }}
 
@@ -174,7 +174,7 @@ jobs:
 
       - id: oidc
         if: steps.version.outputs.version
-        uses: https://git.utlas.de/actions/oidc-token@v1.0.0
+        uses: https://git.utlas.de/actions/oidc-token@v1.0.1
         with:
           audience: ${{ vars.RELEASE_OIDC_AUDIENCE }}
 
