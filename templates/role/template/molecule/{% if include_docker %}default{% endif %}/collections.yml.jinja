@@ -1,9 +1,15 @@
 ---
 collections:
   # community.docker provides docker_container (create.yml) and the docker connection plugin.
-  # Pinned to the tested major so an upstream major bump can't silently break create.yml.
-  - name: community.docker
-    version: ">=5,<6"
+  # From their git tags rather than Galaxy, together with its dependency, so a Galaxy outage
+  # doesn't stop the tests; pinned to tested releases so an upstream bump can't silently
+  # break create.yml.
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: 5.4.2
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
 {% for c in galaxy_collections %}
 {% if c is mapping %}
   - name: {{ c.name }}

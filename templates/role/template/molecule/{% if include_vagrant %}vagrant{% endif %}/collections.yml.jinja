@@ -1,6 +1,10 @@
 ---
-{% if galaxy_collections %}
 collections:
+  # The vagrant driver's collection, from its git tag. `make test-vm` installs this file before
+  # molecule runs: molecule would take the collection from Galaxy, before it reads this file.
+  - name: https://github.com/ansible-collections/community.vagrant.git
+    type: git
+    version: 1.0.1
 {% for c in galaxy_collections %}
 {% if c is mapping %}
   - name: {{ c.name }}
@@ -11,6 +15,3 @@ collections:
   - name: {{ c }}
 {% endif %}
 {% endfor %}
-{% else %}
-collections: []
-{% endif %}

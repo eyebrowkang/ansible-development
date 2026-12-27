@@ -19,7 +19,7 @@ copier 会询问（见仓库根的 [`copier.yml`](../copier.yml)）：
 | `role_name` | 小写，作为 Galaxy role_name |
 | `namespace` | Galaxy 命名空间 / 作者 |
 | `min_ansible_version` | 写入 meta/main.yml（默认 `2.21.0`；须 ≥ 2.18.0，且不高于开发工具链的 2.22.x）；低于工具链时 CI 多一个 floor 作业 |
-| `galaxy_collections` | 依赖的 collection。默认的 community.general 14.x 要求 ansible-core ≥ 2.19，`min_ansible_version` 更低时换成旧的大版本（13.x 要求 2.18） |
+| `galaxy_collections` | 运行时依赖的 collection。默认为空，只用 `ansible.builtin` 就不用填。版本范围限定在一个测过的大版本（如 `>=14,<15`），并确认这个大版本的 `requires_ansible` 不高于 `min_ansible_version` |
 | `license` | meta 里记录的 SPDX id |
 | `ci_platform` | github / forgejo / both |
 | `include_docker` | 是否生成 docker 场景（快；GitHub public runner 与 Forgejo 都能跑；默认开） |
@@ -94,14 +94,16 @@ scripts/setup-repo.sh <owner>/ansible-role-x \
 
 ## 依赖更新
 
-模板不生成 `renovate.json`。工具链的版本范围（`pyproject.toml`）、Actions、molecule 的镜像、Galaxy collection 的版本范围都由模板决定，升级只有一条路径：
+模板不生成 `renovate.json`。工具链的版本范围（`pyproject.toml`）、Actions、molecule 的镜像和它自己用的 collection 都由模板决定，升级只有一条路径：
 
 1. 脚手架自己接入 Renovate（根目录的 `renovate.json`），升级 PR 改的是模板，经过脚手架自测后发版。
 2. 各仓库 `copier update` 到新版本，同时 `uv lock --upgrade` 刷新 `uv.lock`（见 [updating-from-template.md](updating-from-template.md)）。
 
 在生成的仓库里直接改这些版本，下次 `copier update` 可能冲突；要升级就改模板。仓库自己特有的依赖（比如测试用到的软件版本）不在此列，由仓库自己接入 Renovate（见 [updating-from-template.md](updating-from-template.md) 的「依赖版本」）。
 
-Galaxy collection 的版本范围写成 `>=14,<15`，上界限定在已测的大版本。Renovate 能把这种写法整体换成新的大版本（`>=15,<16`），`>=14.0.0,<15.0.0` 却会被它改成小版本范围；ansible-galaxy 对两种写法的匹配结果相同。
+molecule 自己用的 collection（`community.docker` 和它依赖的 `community.library_inventory_filtering`，vagrant 场景的 `community.vagrant`）从 GitHub 的 git tag 安装，固定到测试过的版本：Galaxy 停机时测试照常能跑。role 或 collection 的运行依赖（`galaxy_collections`、`collection_dependencies`）仍写 Galaxy 的版本范围，和使用者安装时一样；不想让 CI 依赖 Galaxy 的仓库，在自己的 `collections.yml` 里把它们也换成 git tag，连同它们的依赖一起列出。
+
+运行依赖的版本范围是仓库自己的选择，记录在 `.copier-answers.yml` 里，模板升级不会改它；要换大版本，带上完整的新答案跑一次 `copier update`（role 用 `-d 'galaxy_collections=[…]'`，collection 用 `-d 'collection_dependencies={…}'`）。范围写成 `>=14,<15`，上界限定在已测的大版本。仓库自己用 Renovate 跟踪它时，Renovate 能把它整体换成新的大版本（`>=15,<16`），`>=14.0.0,<15.0.0` 却会被它改成小版本范围；ansible-galaxy 对两种写法的匹配结果相同。
 
 ## Forgejo Release PR（自托管）
 

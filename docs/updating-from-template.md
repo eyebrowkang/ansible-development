@@ -46,14 +46,15 @@ git push -u origin <branch>
 
 ## 依赖版本
 
-分两类，各有各的升级入口，不会互相冲突：
+分三类，各有各的升级入口，不会互相冲突：
 
 | 类别 | 例子 | 谁升级 |
 |---|---|---|
-| 公共依赖 | `pyproject.toml` 的版本范围、Actions、builder 镜像、molecule 的测试镜像、Galaxy collection 的版本范围、`uv.lock` | 脚手架里的 Renovate 改模板，各仓库通过 `copier update` 拿到（`uv.lock` 用 `uv lock --upgrade` 刷新） |
+| 公共依赖 | `pyproject.toml` 的版本范围、Actions、builder 镜像、molecule 的测试镜像和它自己用的 collection、`uv.lock` | 脚手架里的 Renovate 改模板，各仓库通过 `copier update` 拿到（`uv.lock` 用 `uv lock --upgrade` 刷新） |
 | 仓库自己的依赖 | collection 装的、测试里用的软件版本（caddy、restic、headscale…） | 仓库自己的 `renovate.json` |
+| 运行依赖的版本范围 | `galaxy_collections`、`collection_dependencies` 的答案 | 仓库自己：带上完整的新答案跑 `copier update` |
 
-公共依赖不要在仓库里单独升级：下次 update 时，模板改成的值和你的不一样就会冲突。
+公共依赖不要在仓库里单独升级，仓库自己的 `renovate.json` 也不要跟踪 molecule 用的 collection：下次 update 时，模板改成的值和你的不一样就会冲突。
 
 **molecule 的测试镜像**（collection）写在根目录的 `.env.yml`（molecule 渲染 `molecule.yml` 时会读它），每个 docker 场景的 platform 都写 `image: ${TEST_IMAGE}`。
 自己加的场景也这样写，不要抄一份 digest：脚手架只升级 `.env.yml` 里的那一个。

@@ -10,8 +10,8 @@ docker 场景用 molecule 内置的 `default`（delegated）driver，加上自�
 
 vagrant 只能用 `molecule-plugins[vagrant]`，没有 Ansible 原生的替代。版本范围在 `pyproject.toml` 的 `vagrant` 依赖组里（`>=26.11,<27`）。
 
-- driver 的 playbook 调用 `community.vagrant.vagrant` 模块。这个 collection 是 driver 声明的依赖，molecule 运行时自己装进 `~/.ansible/collections`，场景的 `collections.yml` 里不用写。
-- `make test-vm` / `make destroy-vm` 就是 `molecule test -s vagrant` / `molecule destroy -s vagrant`，直接用 molecule 命令也一样。
+- driver 的 playbook 调用 `community.vagrant.vagrant` 模块。这个 collection 是 driver 声明的依赖：没有装时，molecule 会在读取场景的 `collections.yml` 之前从 Galaxy 装它。为了不受 Galaxy 停机影响，它写在 vagrant 场景的 `collections.yml` 里（git tag），`make test-vm` 先装好再运行 molecule。
+- `make test-vm` 就是装好这个文件之后运行 `molecule test -s vagrant`，`make destroy-vm` 就是 `molecule destroy -s vagrant`。已经装过之后，直接用 molecule 命令也一样。
 - 脚手架自测的 `smoke-role-vagrant` job（容器化，只在 main 和手动运行时跑）持续验证这条轨。
 
 ## 已解决：molecule-plugins#301

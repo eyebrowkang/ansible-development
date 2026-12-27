@@ -67,9 +67,10 @@ check:
 destroy:
 	uv run molecule destroy
 {% endif %}{% if include_vagrant %}
-# The vagrant scenario. Its driver (molecule-plugins[vagrant]) runs the
-# community.vagrant.vagrant module; molecule installs that collection itself.
+# The vagrant scenario. Its driver (molecule-plugins[vagrant]) runs the community.vagrant.vagrant
+# module: molecule would install that collection from Galaxy, unless it's there already.
 test-vm:
+	uv run ansible-galaxy collection install -r extensions/molecule/vagrant/collections.yml
 	uv run molecule test -s vagrant
 
 # Cleanup for the vagrant scenario.

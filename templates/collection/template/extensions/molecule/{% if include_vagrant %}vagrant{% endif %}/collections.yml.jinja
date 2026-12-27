@@ -1,12 +1,16 @@
 ---
-# The vagrant scenario uses the libvirt driver (no community.docker needed). It only
-# needs the collection's own runtime dependencies so the example role can resolve them.
 collections:
+  # The vagrant driver's collection, from its git tag. `make test-vm` installs this file before
+  # molecule runs: molecule would take the collection from Galaxy, before it reads this file.
+  - name: https://github.com/ansible-collections/community.vagrant.git
+    type: git
+    version: 1.0.1
+{% if collection_dependencies %}
+  # The collection's own runtime dependencies, so the example role can resolve them.
+{% endif %}
 {% for dep_name, dep_version in collection_dependencies.items() %}
   - name: {{ dep_name }}
 {% if dep_version %}
     version: "{{ dep_version }}"
 {% endif %}
-{% else %}
-  []
 {% endfor %}

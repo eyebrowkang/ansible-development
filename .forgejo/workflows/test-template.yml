@@ -123,8 +123,8 @@ jobs:
             data: "-d 'author=a:b \"c\"' -d 'role_description=a \"b\": c'"
             scenario: default
             shellcheck: false
-          - name: no-collections   # empty galaxy_collections -> meta + vagrant collections.yml render []
-            data: -d galaxy_collections='[]'
+          - name: collections      # runtime dependencies, from Galaxy (with the collection matrix's `collections`, the only jobs that need it up)
+            data: "-d 'galaxy_collections=[{name: community.general, version: \">=14,<15\"}, ansible.posix]' -d include_arm64=true"
             scenario: default
             shellcheck: false
     steps:
@@ -194,7 +194,8 @@ jobs:
       - name: Generate role at the base ref
         run: >-
           uv run copier copy --defaults --vcs-ref="${{ steps.base.outputs.ref }}"
-          -d role_name=testrole "${{ github.workspace }}" "${{ runner.temp }}/eyebrowkang.testrole"
+          -d role_name=testrole -d 'galaxy_collections=[]'
+          "${{ github.workspace }}" "${{ runner.temp }}/eyebrowkang.testrole"
       - name: git init the generated role
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
         run: |
@@ -261,6 +262,9 @@ jobs:
             scenario: default
           - name: unit-tests       # include_unit_tests alone: the units wiring (Make target, CI jobs, tests/unit/.gitkeep) without the example plugins
             data: -d ci_platform=both -d include_unit_tests=true
+            scenario: default
+          - name: collections      # runtime dependencies, from Galaxy: galaxy.yml + every scenario's collections.yml
+            data: "-d ci_platform=both -d 'collection_dependencies={community.general: \">=14,<15\"}' -d include_vagrant=true -d include_arm64=true"
             scenario: default
           - name: release          # both release tracks: github (Galaxy publish) + forgejo + antsibull changelogs/ (yamllints both release.yml; changelog sanity runs in smoke-collection)
             data: -d ci_platform=both -d collection_forgejo_release=true
@@ -349,7 +353,7 @@ jobs:
       - name: Generate collection at the base ref
         run: >-
           uv run copier copy --defaults --vcs-ref="${{ steps.base.outputs.ref }}"
-          -d kind=collection -d collection_name=testcoll -d ci_platform=both
+          -d kind=collection -d collection_name=testcoll -d ci_platform=both -d 'collection_dependencies={}'
           "${{ github.workspace }}" "${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll"
       - name: git init the generated collection
         working-directory: ${{ runner.temp }}/ansible_collections/eyebrowkang/testcoll
@@ -585,8 +589,7 @@ jobs:
   smoke-role-floor:
     # R6: prove the generated role actually runs on its DECLARED minimum ansible-core
     # (meta/main.yml min_ansible_version), not just the dev toolchain it's pinned to.
-    # Generated with a 2.18.0 floor, the lowest copier.yml accepts (without the default
-    # community.general 14.x, which needs 2.19).
+    # Generated with a 2.18.0 floor, the lowest copier.yml accepts.
     # Build a separate venv pinned to that floor and run the full docker molecule sequence —
     # catches a role that uses a feature newer than the floor it claims. Gated to main/dispatch
     # (an extra toolchain install + a molecule run). The docker scenario is the same create.yml
@@ -607,7 +610,7 @@ jobs:
       - name: Install scaffold toolchain (copier)
         run: uv sync
       - name: Generate role (2.18.0 floor)
-        run: uv run copier copy --defaults --vcs-ref=HEAD -d role_name=testrole -d min_ansible_version=2.18.0 -d galaxy_collections='[]' . "${{ runner.temp }}/eyebrowkang.testrole"
+        run: uv run copier copy --defaults --vcs-ref=HEAD -d role_name=testrole -d min_ansible_version=2.18.0 . "${{ runner.temp }}/eyebrowkang.testrole"
       - name: git init the generated role
         working-directory: ${{ runner.temp }}/eyebrowkang.testrole
         run: |
