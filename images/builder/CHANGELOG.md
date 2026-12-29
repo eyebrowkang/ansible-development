@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.5.2
+
+### Summary
+
+修复 `ansible-builder-vagrant`：runner 所在的主机是非特权容器（例如 Incus）时，libvirt 建不了虚拟机，报 `Unable to set XATTR trusted.libvirt.security.dac`。现在 libvirt 不再把文件原来的属主记进扩展属性，这些文件本来就随 job 一起丢掉。
+
+`ansible-builder` 的 Dockerfile 没有改动，只是一起发新版本号。
+
+### Upgrade Notes
+
+`copier update` 时带上 `-d builder_tag=v1.5.2`，它不会自己改。没有 vagrant 测试的仓库可以不升。
+
+### Changes
+
+#### Bug Fixes
+
+- **images**: Libvirt works when the runner's host is an unprivileged container (#96) (55b1f458)
+
 ## v1.5.1
 
 ### Summary
