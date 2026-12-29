@@ -347,10 +347,10 @@ forgejo_runner_label:
 forgejo_vagrant_runner_labels:
   type: yaml
   help: "runs-on labels of the Forgejo vagrant job, as a YAML list: a privileged runner with /dev/kvm (Forgejo can't grant privilege from the job)"
-  default: "[ubuntu-24.04, privileged]"
+  default: "[ubuntu-24.04-kvm]"
   when: "{{ ci_platform in ['forgejo', 'both'] and include_vagrant }}"
   validator: >-
-    {% if forgejo_vagrant_runner_labels is string or forgejo_vagrant_runner_labels is not sequence or not forgejo_vagrant_runner_labels %}forgejo_vagrant_runner_labels must be a non-empty YAML list, e.g. [ubuntu-24.04, privileged].
+    {% if forgejo_vagrant_runner_labels is string or forgejo_vagrant_runner_labels is not sequence or not forgejo_vagrant_runner_labels %}forgejo_vagrant_runner_labels must be a non-empty YAML list, e.g. [ubuntu-24.04-kvm].
     {% else %}{% for l in forgejo_vagrant_runner_labels %}{% if l is not string or not l or ' ' in l or ',' in l %}forgejo_vagrant_runner_labels: each label must be one word, without spaces or commas.
     {% endif %}{% endfor %}{% endif %}
 

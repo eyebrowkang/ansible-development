@@ -50,14 +50,14 @@ make lint
 ## 测试双轨
 
 - **docker（`molecule/default`）**：快、轻；本地、GitHub 公共 runner、Forgejo 都能跑。覆盖 80%——装包、模板、配置、幂等。
-- **vagrant（`molecule/vagrant`）**：真实 VM；覆盖内核模块、真实网络、reboot、systemd 深层。本地 + 自托管 Forgejo 的 privileged runner（默认 `[ubuntu-24.04, privileged]`，CI 里默认容器化跑）。
+- **vagrant（`molecule/vagrant`）**：真实 VM；覆盖内核模块、真实网络、reboot、systemd 深层。本地 + 自托管 Forgejo 的 privileged runner（默认 `[ubuntu-24.04-kvm]`，CI 里默认容器化跑）。
 
 ## CI
 
 生成的 role 自带：
 
 - `.github/workflows/ci.yml`——公共 runner 上跑 lint + docker 场景；
-- `.forgejo/workflows/{lint,molecule}.yml`——用 builder 镜像跑 lint + docker；vagrant 在 privileged runner（默认 `[ubuntu-24.04, privileged]`）上**容器化**（`ansible-builder-vagrant` + `--privileged`）跑。
+- `.forgejo/workflows/{lint,molecule}.yml`——用 builder 镜像跑 lint + docker；vagrant 在 privileged runner（默认 `[ubuntu-24.04-kvm]`）上**容器化**（`ansible-builder-vagrant` + `--privileged`）跑。
 - **依赖更新**：生成的仓库不跑 Renovate。工具链、Actions、镜像的版本都由模板决定，Renovate 只在脚手架里升级模板，各仓库通过 `copier update` 拿到（见 [docs/updating-from-template.md](docs/updating-from-template.md)）。
 - **发布**（可选）：role 在 GitHub 走 release-please（`release_automation`）、Forgejo 走 Release PR（`forgejo_release`）；collection 走 antsibull-changelog（`collection_release` 发 Galaxy / `collection_forgejo_release` 建 Forgejo release）。
 
