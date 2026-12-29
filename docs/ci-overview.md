@@ -40,7 +40,7 @@ docker 轨是到处通用的主力；vagrant 轨落在你自托管、可控的 F
 生成的 vagrant job 默认 `runs-on: [ubuntu-24.04, privileged]`（copier 问题 `forgejo_vagrant_runner_labels`） 且**带 `container:`**——跑在 `ansible-builder-vagrant` 镜像里（vagrant 轨需 **builder 镜像 >= v1.2.0**）。容器内跑 libvirt/KVM 所需的几样东西都已**烤进镜像**:
 
 - `dnsmasq-base` + `iptables` —— libvirt 起 NAT 网络要用;
-- 放宽的 `/etc/libvirt/qemu.conf`（`cgroup_controllers=[]` / `namespaces=[]` / `security_driver=none` / `user`=`group`=`root`）—— 容器里做不了 per-VM cgroup / mount namespace / AppArmor 隔离;
+- 放宽的 `/etc/libvirt/qemu.conf`（`cgroup_controllers=[]` / `namespaces=[]` / `security_driver=none` / `user`=`group`=`root` / `remember_owner=0`）—— 容器里做不了 per-VM cgroup / mount namespace / AppArmor 隔离；runner 所在的主机本身是非特权容器时，也写不了 libvirt 用来记文件属主的 `trusted.*` 扩展属性;
 - `tini` —— job 起 molecule 前用 `setsid tini -s -- libvirtd` 跑 libvirtd,靠 tini 的 **subreaper** 模式回收 libvirt daemonize 出去的 qemu 僵尸(否则 `vagrant destroy` 会一直卡——qemu 退出后没人 reap)。
 
 ⚠ **特权/设备只能来自 runner 配置,不能写在 job 里**:Forgejo 的 `container.options` 只认 `--volume`/`--tmpfs`/`--hostname`/`--memory`,**不认 `--privileged`/`--init`/`--device`**(之前 `--init` 没生效正是因此)。所以 `/dev/kvm` + 特权必须由那台 **privileged 的 runner**（默认 label `[ubuntu-24.04, privileged]`）(config 级)提供。契合「每个 job 都在 Docker 里、不污染宿主」的 runner 哲学。

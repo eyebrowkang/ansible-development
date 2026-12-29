@@ -24,12 +24,15 @@ RUN apt-get update \
 # relax it in the image (purpose-built for containerized CI): cgroup_controllers=[] avoids
 # the "/sys/fs/cgroup/machine/..." create failure, namespaces=[] skips per-VM mount
 # namespaces, security_driver=none skips AppArmor, user/group=root avoids qemu perm issues.
+# remember_owner=0: libvirt keeps files' owners in trusted.* xattrs, which only the host's root
+# may write; the runner's host can itself be an unprivileged container.
 RUN printf '%s\n' \
         'security_driver = "none"' \
         'user = "root"' \
         'group = "root"' \
         'cgroup_controllers = []' \
         'namespaces = []' \
+        'remember_owner = 0' \
       >> /etc/libvirt/qemu.conf
 
 COPY --from=docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 /usr/local/bin/docker /usr/local/bin/docker
